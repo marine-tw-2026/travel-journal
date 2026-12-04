@@ -1602,7 +1602,7 @@
       document.getElementById('itinCancelEditBtn').style.display = 'none';
     }
 
-    async function submitItinerary() {
+async function submitItinerary() {
       const day = document.getElementById('itinDay').value;
       const time = document.getElementById('itinTime').value;
       const place = document.getElementById('itinPlace').value.trim();
@@ -1614,18 +1614,46 @@
       }
       playClickSound();
 
-      if (!currentPlaceCoord) {
-        try {
-          const places = await queryPlacesMultiSource(place);
-          if (places && places.length > 0) {
-            currentPlaceCoord = {
-              lat: parseFloat(places[0].lat),
-              lon: parseFloat(places[0].lon),
-              address: places[0].sub || ''
-            };
-          }
-        } catch (e) {}
+      // 只使用使用者明確從搜尋結果點選的座標；若未點選或查無精確地點，不自動抓其他相關景點座標
+      const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
+      const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
+
+      const metaObj = {};
+      if (currentPlaceCoord && Number.isFinite(currentPlaceCoord.lat) && Number.isFinite(currentPlaceCoord.lon)) {
+        metaObj.lat = currentPlaceCoord.lat;
+        metaObj.lon = currentPlaceCoord.lon;
+        if (currentPlaceCoord.address) metaObj.address = currentPlaceCoord.address;
       }
+      const packedNote = Object.keys(metaObj).length > 0
+        ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
+        : userNote;
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+      if (editingItinId) {
+        const targetId = editingItinId;
+        const payload = {
+          ItemID: targetId, GroupID: currentGroupId, Day: day, Time: time,
+          Place: place, Transport: transport, Note: packedNote,
+          CreatedAt: (existingItem && existingItem.CreatedAt) || nowStr
+        };
+        const idx = itineraries.findIndex(i => i.ItemID === targetId);
+        if (idx !== -1) itineraries[idx] = { ...itineraries[idx], ...payload };
+        cancelEditItinerary();
+        renderItinerary();
+        await fsUpsertDoc('itineraries', targetId, payload);
+      } else {
+        const newId = 'IT_' + Date.now();
+        const payload = {
+          ItemID: newId, GroupID: currentGroupId, Day: day, Time: time,
+          Place: place, Transport: transport, Note: packedNote, CreatedAt: nowStr
+        };
+        itineraries.push(payload);
+        cancelEditItinerary();
+        renderItinerary();
+        await fsUpsertDoc('itineraries', newId, payload);
+      }
+    }
 
       const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
       const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
