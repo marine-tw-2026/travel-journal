@@ -139,7 +139,7 @@
 
   <div id="loadingBanner" style="display: none;" class="max-w-lg mx-auto mt-4 px-4">
     <div class="bg-[#EFE6D5] border border-dashed border-[#C49A6C] text-[#6E5B4B] text-xs py-2 px-4 rounded-xl text-center">
-      ✒️ 正在同步雲端札記內容...
+      ✒️ 正在同步札記內容...
     </div>
   </div>
 
@@ -539,7 +539,7 @@
     // 【重要設定區】已保留你的 LIFF ID 與 GAS 網頁應用程式網址
     // ========================================================
     const LIFF_ID = '2012988888-9vryrOKH';
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyzO1PX6uVHUEYepWeiwt0xsKVG6qY4k2teiE8WLrhmopTjl6jNi-A3uix-wIn5u_sz_w/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwXfljZb-p8R328QJFkWjI96V-h0SYgZo0rxDa9j_b47bv4HCd6PQUX-p8oJVhSKe95Ag/exec';
 
     let currentGroupId = 'LOCAL_DEMO_GROUP';
     let currentUser = { userId: 'U_DEMO_1', displayName: '我 (旅人)', pictureUrl: '' };
@@ -715,7 +715,7 @@
           renderAllViews();
         }
       } catch (e) {
-        alert('讀取雲端資料失敗，請檢查 GAS 網址設定');
+        alert('讀取資料失敗，請檢查 GAS 網址設定');
       } finally {
         document.getElementById('loadingBanner').style.display = 'none';
       }
