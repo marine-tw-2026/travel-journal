@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
@@ -146,7 +146,7 @@
   <main class="max-w-lg mx-auto px-4 mt-6">
 
     <!-- ==========================================
-         主分頁 1：旅遊行程（景點新增 / 景點間中途交通計算 / 編輯刪除）
+         主分頁 1：旅遊行程（景點新增 / 天數增減 / 景點間中途交通計算 / 編輯刪除）
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
@@ -158,7 +158,6 @@
         </button>
 
         <div id="itinFormBody" style="display: none;" class="mt-4 space-y-3 pt-3 sketch-divider">
-          <!-- 手機版單欄上下排列，避免時間格子溢出螢幕 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
               <label class="block text-xs text-[#6E5B4B] mb-1">行程天數</label>
@@ -203,9 +202,12 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between mb-2 px-1">
+      <div class="flex items-center justify-between gap-2 mb-2 px-1">
         <span class="text-xs font-bold text-[#6E5B4B]">📅 每日行程路線</span>
-        <button onclick="addNewTripDay()" class="text-xs text-[#9C623E] font-bold underline">+ 新增天數 (Day <span id="nextDayNumLabel">2</span>)</button>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="deleteSelectedOrLastDay()" class="text-xs text-red-700 font-bold underline">🗑️ 刪除天數</button>
+          <button type="button" onclick="addNewTripDay()" class="text-xs text-[#9C623E] font-bold underline">+ 新增天數 (Day <span id="nextDayNumLabel">2</span>)</button>
+        </div>
       </div>
       <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
       <div id="itineraryList" class="space-y-3"></div>
@@ -236,7 +238,7 @@
               <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程個人預算表</h2>
               <p class="text-[11px] text-[#7D6855]">僅自己可見 · 自動加總共同分擔花費</p>
             </div>
-            <button onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
+            <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
               ✏️ 設定預算
             </button>
           </div>
@@ -267,7 +269,7 @@
           </div>
         </div>
 
-        <!-- 新增 / 編輯個人花費表單（手機單欄排列，防止日期與項目重疊） -->
+        <!-- 新增 / 編輯個人花費表單 -->
         <div id="pExpCardBox" class="journal-card rounded-2xl p-4">
           <button onclick="toggleAccordion('pExpFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] gap-2">
             <span id="pExpFormTitle" class="text-left">✒️ 記錄一筆個人花費</span>
@@ -534,6 +536,23 @@
 
   </main>
 
+  <!-- 旅人手札自訂燈箱（標題固定顯示「旅人手札」，不顯示網址） -->
+  <div id="customModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="journal-card rounded-2xl w-full max-w-sm p-5 space-y-4">
+      <div class="washi-tape"></div>
+      <div class="flex items-center justify-between pt-1">
+        <h3 class="font-bold text-base text-[#9C623E]">📖 旅人手札</h3>
+        <button type="button" onclick="closeCustomModal(null)" class="text-xs text-[#7D6855] px-2 py-0.5">✕</button>
+      </div>
+      <p id="customModalMsg" class="text-sm text-[#4B3D30] leading-relaxed whitespace-pre-line"></p>
+      <input id="customModalInput" type="text" style="display: none;" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="customModalCancelBtn" type="button" onclick="closeCustomModal(null)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#EFE6D5] text-[#6E5B4B]">取消</button>
+        <button id="customModalConfirmBtn" type="button" onclick="confirmCustomModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#9C623E] text-white">確定</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ========================================================
     // 【重要設定區】已保留你的 LIFF ID 與 GAS 網頁應用程式網址
@@ -579,6 +598,43 @@
 
     let currentPlaceCoord = null;
     let searchDebounceTimer = null;
+    let modalResolver = null;
+
+    // 自訂「旅人手札」燈箱函式（取代原生 alert / confirm / prompt）
+    function openJournalModal({ message, isPrompt = false, defaultValue = '', showCancel = true }) {
+      return new Promise(resolve => {
+        modalResolver = resolve;
+        document.getElementById('customModalMsg').innerText = message;
+
+        const inputEl = document.getElementById('customModalInput');
+        if (isPrompt) {
+          inputEl.style.display = 'block';
+          inputEl.value = defaultValue;
+        } else {
+          inputEl.style.display = 'none';
+          inputEl.value = '';
+        }
+
+        document.getElementById('customModalCancelBtn').style.display = showCancel ? 'inline-block' : 'none';
+        document.getElementById('customModal').style.display = 'flex';
+        if (isPrompt) setTimeout(() => inputEl.focus(), 50);
+      });
+    }
+
+    function confirmCustomModal() {
+      const inputEl = document.getElementById('customModalInput');
+      const val = inputEl.style.display !== 'none' ? inputEl.value : true;
+      closeCustomModal(val);
+    }
+
+    function closeCustomModal(result) {
+      document.getElementById('customModal').style.display = 'none';
+      if (modalResolver) {
+        const resolve = modalResolver;
+        modalResolver = null;
+        resolve(result);
+      }
+    }
 
     function playClickSound() {
       try {
@@ -623,8 +679,11 @@
     };
 
     async function initLiff() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryGroupId = urlParams.get('groupId');
+
       if (LIFF_ID === '請貼上你的_LIFF_ID') {
-        document.getElementById('groupStatusText').innerText = '預覽模式（尚未填入 LIFF ID）';
+        currentGroupId = queryGroupId || 'LOCAL_DEMO_GROUP';
         members = [currentUser];
         renderMemberSelectors();
         return;
@@ -651,13 +710,16 @@
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
           document.getElementById('groupStatusText').innerText = '✅ 已連結多人聊天室手札';
+        } else if (queryGroupId) {
+          currentGroupId = queryGroupId;
+          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札';
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
           document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組開啟可多人同步）';
         }
 
         if (GAS_URL !== '請貼上你的_GAS_網址') {
-          fetch(GAS_URL, {
+          await fetch(GAS_URL, {
             method: 'POST',
             body: JSON.stringify({
               action: 'syncMember', groupId: currentGroupId,
@@ -707,6 +769,7 @@
           personalExpenses = data.personalExpenses || [];
           personalBudgetTWD = Number(data.budgetTWD) || 0;
 
+          maxTripDays = 1;
           itineraries.forEach(item => {
             const d = Number(item.Day) || 1;
             if (d > maxTripDays) maxTripDays = d;
@@ -715,7 +778,7 @@
           renderAllViews();
         }
       } catch (e) {
-        alert('讀取資料失敗，請檢查 GAS 網址設定');
+        await openJournalModal({ message: '讀取資料失敗，請檢查 GAS 網址設定', isPrompt: false, showCancel: false });
       } finally {
         document.getElementById('loadingBanner').style.display = 'none';
       }
@@ -799,7 +862,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅遊行程（景點新增 / 景點間中途交通選擇與時間計算）
+    // 分頁 1：旅遊行程（景點新增 / 天數增減 / 景點間中途交通選擇與時間計算）
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -819,6 +882,83 @@
       document.getElementById('itinDay').value = String(maxTripDays);
       selectedDay = String(maxTripDays);
       renderItinerary();
+    }
+
+    async function deleteSelectedOrLastDay() {
+      const targetNum = (selectedDay !== 'ALL') ? Number(selectedDay) : maxTripDays;
+      await deleteTripDay(targetNum);
+    }
+
+    async function deleteTripDay(targetDay) {
+      const dayNum = Number(targetDay);
+      if (maxTripDays <= 1) {
+        await openJournalModal({
+          message: '至少需要保留 Day 1，無法再刪除最後一天。',
+          isPrompt: false,
+          showCancel: false
+        });
+        return;
+      }
+
+      const confirmed = await openJournalModal({
+        message: `確定要刪除 Day ${dayNum} 嗎？\n該天的行程紀錄也會一併移除，後續天數會自動往前遞補。`,
+        isPrompt: false,
+        showCancel: true
+      });
+      if (!confirmed) return;
+
+      playClickSound();
+      document.getElementById('loadingBanner').style.display = 'block';
+
+      try {
+        const itemsToDelete = itineraries.filter(item => Number(item.Day) === dayNum);
+        for (const item of itemsToDelete) {
+          if (GAS_URL !== '請貼上你的_GAS_網址') {
+            await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'deleteItinerary', id: item.ItemID })
+            });
+          }
+        }
+
+        const updatedItineraries = itineraries
+          .filter(item => Number(item.Day) !== dayNum)
+          .map(item => {
+            const d = Number(item.Day);
+            return d > dayNum ? { ...item, Day: String(d - 1) } : item;
+          });
+
+        if (GAS_URL !== '請貼上你的_GAS_網址') {
+          for (const item of updatedItineraries) {
+            if (Number(item.Day) >= dayNum) {
+              const timeStr = String(item.Time).slice(0, 5);
+              await fetch(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                  action: 'updateItinerary',
+                  id: item.ItemID,
+                  day: item.Day,
+                  time: timeStr,
+                  place: item.Place,
+                  transport: item.Transport || 'metro',
+                  note: item.Note || ''
+                })
+              });
+            }
+          }
+        }
+
+        itineraries = updatedItineraries;
+        maxTripDays = Math.max(1, maxTripDays - 1);
+        if (Number(selectedDay) > maxTripDays) {
+          selectedDay = 'ALL';
+        }
+
+        renderDayOptions();
+        renderItinerary();
+      } finally {
+        document.getElementById('loadingBanner').style.display = 'none';
+      }
     }
 
     function handlePlaceInput() {
@@ -872,7 +1012,6 @@
       badge.innerText = `📍 已鎖定地圖座標 (${currentPlaceCoord.lat.toFixed(4)}, ${currentPlaceCoord.lon.toFixed(4)})`;
     }
 
-    // 針對未鎖定座標的舊景點，一鍵自動地理編碼補齊座標
     async function autoLocateItemCoord(itemId) {
       const item = itineraries.find(i => i.ItemID === itemId);
       if (!item) return;
@@ -881,7 +1020,11 @@
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(item.Place)}&limit=1&accept-language=zh-TW`);
         const places = await res.json();
         if (!places || places.length === 0) {
-          alert(`地圖找不到「${item.Place}」的座標，請點擊「✏️ 編輯」並搜尋較完整的地標名稱。`);
+          await openJournalModal({
+            message: `地圖找不到「${item.Place}」的座標，請點擊「✏️ 編輯」並搜尋較完整的地標名稱。`,
+            isPrompt: false,
+            showCancel: false
+          });
           return;
         }
         const { cleanNote, meta } = parseMetaFromNote(item.Note);
@@ -902,7 +1045,7 @@
           });
         }
       } catch (e) {
-        alert('地圖連線失敗，請稍後再試');
+        await openJournalModal({ message: '地圖連線失敗，請稍後再試', isPrompt: false, showCancel: false });
       }
     }
 
@@ -916,19 +1059,18 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    // 依細分交通方式計算預估通勤時間（支援捷運、火車/高鐵、公車/巴士、步行、開車）
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const roadFactor = (mode === 'walking') ? 1.2 : (mode === 'train' ? 1.15 : 1.3);
       const distKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon) * roadFactor;
 
       const speedMap = {
-        walking: 4.5,   // 步行 4.5 km/h
-        bus: 18,        // 公車/巴士 18 km/h
-        metro: 28,      // 捷運/地鐵 28 km/h
-        transit: 28,    // 相容舊資料
-        train: 55,      // 火車/高鐵 55 km/h
-        driving: 35     // 開車/計程車 35 km/h
+        walking: 4.5,
+        bus: 18,
+        metro: 28,
+        transit: 28,
+        train: 55,
+        driving: 35
       };
       const waitOverheadMap = {
         walking: 0,
@@ -947,11 +1089,10 @@
       return `約 ${timeStr}（距離 ${distStr}）`;
     }
 
-    // 轉換細分交通模式為 Google Maps 支援的 travelmode
     function toGoogleMapTravelMode(mode) {
       if (mode === 'walking') return 'walking';
       if (mode === 'driving') return 'driving';
-      return 'transit'; // metro, train, bus, transit 皆對應大眾運輸
+      return 'transit';
     }
 
     function parseMetaFromNote(rawNote) {
@@ -965,7 +1106,6 @@
       return { cleanNote, meta };
     }
 
-    // 在兩個景點中間切換交通方式，並自動重新計算時間與同步後端
     async function changeLegTransport(targetItemId, newMode) {
       const idx = itineraries.findIndex(i => i.ItemID === targetItemId);
       if (idx === -1) return;
@@ -1056,10 +1196,12 @@
       const place = document.getElementById('itinPlace').value.trim();
       const userNote = document.getElementById('itinNote').value.trim();
 
-      if (!place) return alert('請輸入或搜尋地圖景點名稱！');
+      if (!place) {
+        await openJournalModal({ message: '請輸入或搜尋地圖景點名稱！', isPrompt: false, showCancel: false });
+        return;
+      }
       playClickSound();
 
-      // 若使用者直接輸入地點未點選搜尋結果，自動背景嘗試定位一次座標以利計算兩點交通時間
       if (!currentPlaceCoord) {
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}&limit=1&accept-language=zh-TW`);
@@ -1117,7 +1259,8 @@
     }
 
     async function deleteItinerary(id) {
-      if (!confirm('確定要刪除這筆行程嗎？')) return;
+      const ok = await openJournalModal({ message: '確定要刪除這筆行程嗎？', isPrompt: false, showCancel: true });
+      if (!ok) return;
       if (editingItinId === id) cancelEditItinerary();
       itineraries = itineraries.filter(item => item.ItemID !== id);
       renderItinerary();
@@ -1152,7 +1295,6 @@
         const { cleanNote, meta } = parseMetaFromNote(item.Note);
         const mode = item.Transport || 'metro';
 
-        // 若與上一個景點在同一天，於兩景點正中間渲染「中途交通選擇與時間估算連接器」
         if (isSameDay) {
           const prevParsed = parseMetaFromNote(prevItem.Note);
           const prevMeta = prevParsed.meta;
@@ -1243,7 +1385,7 @@
     }
 
     // ========================================================
-    // 分頁 2A：個人帳本（新增 / 編輯 / 刪除）
+    // 分頁 2A：個人帳本（新增 / 編輯 / 刪除 / 自訂燈箱設定預算）
     // ========================================================
     function updatePersonalTwdPreview() {
       const amt = parseFloat(document.getElementById('pExpAmount').value) || 0;
@@ -1252,10 +1394,18 @@
     }
 
     async function editPersonalBudget() {
-      const input = prompt('請設定你這趟旅程的個人總預算（台幣 TWD）：', personalBudgetTWD || 30000);
+      const input = await openJournalModal({
+        message: '請設定你這趟旅程的個人總預算（台幣 TWD）：',
+        isPrompt: true,
+        defaultValue: String(personalBudgetTWD || 30000),
+        showCancel: true
+      });
       if (input === null) return;
       const val = parseFloat(input);
-      if (isNaN(val) || val < 0) return alert('請輸入有效的數字！');
+      if (isNaN(val) || val < 0) {
+        await openJournalModal({ message: '請輸入有效的數字！', isPrompt: false, showCancel: false });
+        return;
+      }
 
       personalBudgetTWD = Math.round(val);
       renderPersonalDashboard();
@@ -1310,7 +1460,10 @@
       const exchangeRate = parseFloat(document.getElementById('pExpRate').value) || 1;
       const note = document.getElementById('pExpNote').value.trim();
 
-      if (!title || !originalAmount || originalAmount <= 0) return alert('請輸入消費項目與正確金額！');
+      if (!title || !originalAmount || originalAmount <= 0) {
+        await openJournalModal({ message: '請輸入消費項目與正確金額！', isPrompt: false, showCancel: false });
+        return;
+      }
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
@@ -1360,7 +1513,8 @@
     }
 
     async function deletePersonalExpense(id) {
-      if (!confirm('確定要刪除這筆個人花費嗎？')) return;
+      const ok = await openJournalModal({ message: '確定要刪除這筆個人花費嗎？', isPrompt: false, showCancel: true });
+      if (!ok) return;
       if (editingPExpId === id) cancelEditPersonalExpense();
       personalExpenses = personalExpenses.filter(p => p.PExpID !== id);
       renderPersonalDashboard();
@@ -1439,7 +1593,7 @@
     }
 
     // ========================================================
-    // 分頁 2B：共同帳本（新增 / 編輯 / 刪除 + 智慧結算）
+    // 分頁 2B：共同帳本（新增 / 編輯 / 刪除 + 智慧結算 + 自訂燈箱新增旅人）
     // ========================================================
     function renderMemberSelectors() {
       const optionsHtml = members.map(m =>
@@ -1471,14 +1625,19 @@
       recalcSplits();
     }
 
-    function addManualMember() {
-      const name = prompt('請輸入同行旅人的名字（例如：小明）：');
+    async function addManualMember() {
+      const name = await openJournalModal({
+        message: '請輸入同行旅人的名字（例如：小明）：',
+        isPrompt: true,
+        defaultValue: '',
+        showCancel: true
+      });
       if (!name || !name.trim()) return;
       const newId = 'MANUAL_' + Date.now();
       members.push({ UserID: newId, DisplayName: name.trim() });
       renderMemberSelectors();
       if (GAS_URL !== '請貼上你的_GAS_網址') {
-        fetch(GAS_URL, {
+        await fetch(GAS_URL, {
           method: 'POST',
           body: JSON.stringify({ action: 'syncMember', groupId: currentGroupId, userId: newId, displayName: name.trim(), pictureUrl: '' })
         });
@@ -1583,7 +1742,10 @@
       const payerName = payerObj ? payerObj.DisplayName : '未知旅人';
       const note = document.getElementById('expNote').value.trim();
 
-      if (!title || !originalAmount || originalAmount <= 0) return alert('請輸入消費項目與正確的代墊金額！');
+      if (!title || !originalAmount || originalAmount <= 0) {
+        await openJournalModal({ message: '請輸入消費項目與正確的代墊金額！', isPrompt: false, showCancel: false });
+        return;
+      }
 
       const splits = [];
       let checkSum = 0;
@@ -1598,9 +1760,13 @@
         }
       });
 
-      if (splits.length === 0) return alert('請至少勾選一位分擔旅人！');
+      if (splits.length === 0) {
+        await openJournalModal({ message: '請至少勾選一位分擔旅人！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.1) {
-        return alert('各自金額加總與代墊總金額不符，請檢查後再儲存！');
+        await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
+        return;
       }
 
       playClickSound();
@@ -1658,7 +1824,8 @@
     }
 
     async function deleteExpense(id) {
-      if (!confirm('確定要刪除這筆共同帳目嗎？')) return;
+      const ok = await openJournalModal({ message: '確定要刪除這筆共同帳目嗎？', isPrompt: false, showCancel: true });
+      if (!ok) return;
       if (editingExpId === id) cancelEditExpense();
       expenses = expenses.filter(e => e.ExpenseID !== id);
       renderExpenses();
@@ -1740,8 +1907,14 @@
       const twdAmount = parseFloat(document.getElementById('repayAmount').value);
       const note = document.getElementById('repayNote').value.trim();
 
-      if (fromId === toId) return alert('還款人與收款人不能是同一人！');
-      if (!twdAmount || twdAmount <= 0) return alert('請輸入正確的還款金額！');
+      if (fromId === toId) {
+        await openJournalModal({ message: '還款人與收款人不能是同一人！', isPrompt: false, showCancel: false });
+        return;
+      }
+      if (!twdAmount || twdAmount <= 0) {
+        await openJournalModal({ message: '請輸入正確的還款金額！', isPrompt: false, showCancel: false });
+        return;
+      }
 
       const fromName = (members.find(m => m.UserID === fromId) || {}).DisplayName || '未知';
       const toName = (members.find(m => m.UserID === toId) || {}).DisplayName || '未知';
@@ -1769,7 +1942,8 @@
     }
 
     async function deleteRepayment(id) {
-      if (!confirm('確定要刪除這筆還款紀錄嗎？刪除後將重新計算欠款。')) return;
+      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？刪除後將重新計算欠款。', isPrompt: false, showCancel: true });
+      if (!ok) return;
       repayments = repayments.filter(r => r.RepayID !== id);
       renderSettlement();
       if (GAS_URL !== '請貼上你的_GAS_網址') {
