@@ -559,6 +559,20 @@
       document.getElementById('repayDate').value = today;
       document.getElementById('pExpDate').value = today;
 
+      // 讀取圖文選單傳入的指定分頁參數 (?tab=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const targetTab = urlParams.get('tab');
+
+      if (targetTab === 'shared') {
+        switchMainTab('ledger');
+        switchLedgerSubTab('shared');
+      } else if (targetTab === 'personal') {
+        switchMainTab('ledger');
+        switchLedgerSubTab('personal');
+      } else {
+        switchMainTab('itinerary');
+      }
+
       renderDayOptions();
       await initLiff();
       await fetchExchangeRates();
