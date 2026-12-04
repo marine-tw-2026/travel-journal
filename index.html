@@ -643,16 +643,19 @@
     }
 
     async function fsListDocs(collectionName) {
-      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300&_t=${Date.now()}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      if (res.status === 404) return [];
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`讀取 ${collectionName} 失敗 (${res.status}): ${errText}`);
-      }
-      const data = await res.json();
-      return (data.documents || []).map(fromFirestoreDoc);
-    }
+  const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
+  const res = await fetch(url, {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache' }
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`讀取 ${collectionName} 失敗 (${res.status}): ${errText}`);
+  }
+  const data = await res.json();
+  return (data.documents || []).map(fromFirestoreDoc);
+}
 
     async function fsUpsertDoc(collectionName, docId, payload) {
       const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
