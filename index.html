@@ -106,7 +106,7 @@
 
     <div class="max-w-lg mx-auto relative z-10">
       <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <svg class="w-7 h-7 text-[#9C623E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
@@ -118,9 +118,14 @@
           <p id="groupStatusText" class="text-xs text-[#7D6855] mt-1 truncate">正在翻開手札連線中...</p>
         </div>
 
-        <div class="flex items-center gap-2 bg-[#FFFDF9] border border-[#D5C7B2] px-3 py-1.5 rounded-full shadow-sm shrink-0 max-w-[42%]">
-          <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
-          <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
+            🔄 同步
+          </button>
+          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[130px]">
+            <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
+            <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
+          </div>
         </div>
       </div>
 
@@ -149,7 +154,6 @@
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
-      <!-- 旅程起訖日期設定 -->
       <div class="journal-card rounded-2xl p-4 mb-4">
         <div class="washi-tape washi-tape-green"></div>
         <div class="pt-1 space-y-2.5">
@@ -170,7 +174,6 @@
         </div>
       </div>
 
-      <!-- 新增 / 編輯行程表單 -->
       <div id="itinCardBox" class="journal-card rounded-2xl p-4 mb-6">
         <div class="washi-tape"></div>
         <button onclick="toggleAccordion('itinFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] pt-1 gap-2">
@@ -572,6 +575,7 @@
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
 
     let currentGroupId = 'LOCAL_DEMO_GROUP';
+    let hasExplicitGroupId = false;
     let currentUser = { userId: 'U_DEMO_1', displayName: '我 (旅人)', pictureUrl: '' };
     let members = [];
     let itineraries = [];
@@ -601,7 +605,7 @@
     let modalResolver = null;
 
     // ========================================================
-    // 雲端資料存取輔助函式
+    // 雲端資料存取輔助函式（防快取）
     // ========================================================
     function toFirestoreFields(obj) {
       const fields = {};
@@ -639,8 +643,8 @@
     }
 
     async function fsListDocs(collectionName) {
-      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
-      const res = await fetch(url);
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300&_t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.status === 404) return [];
       if (!res.ok) {
         const errText = await res.text();
@@ -899,14 +903,15 @@
       return true;
     }
 
-    function extractGroupIdFromUrl() {
+    function extractParamFromUrlOrState(paramName) {
       const urlParams = new URLSearchParams(window.location.search);
-      const directGroupId = urlParams.get('groupId');
-      if (directGroupId) return decodeURIComponent(directGroupId).trim();
+      const directVal = urlParams.get(paramName);
+      if (directVal) return decodeURIComponent(directVal).trim();
 
       const liffState = urlParams.get('liff.state');
       if (liffState) {
-        const match = liffState.match(/groupId=([^&]+)/);
+        const reg = new RegExp('(?:^|[?&])' + paramName + '=([^&]+)');
+        const match = liffState.match(reg);
         if (match) return decodeURIComponent(match[1]).trim();
       }
       return '';
@@ -921,10 +926,10 @@
       document.getElementById('repayDate').value = today;
       document.getElementById('pExpDate').value = today;
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const targetTab = urlParams.get('tab');
+      const targetTab = extractParamFromUrlOrState('tab');
+      const grpExpParam = extractParamFromUrlOrState('groupExpense');
 
-      if (targetTab === 'shared' || urlParams.get('groupExpense')) {
+      if (targetTab === 'shared' || grpExpParam) {
         switchMainTab('ledger');
         switchLedgerSubTab('shared');
       } else if (targetTab === 'personal') {
@@ -940,10 +945,9 @@
       await fetchExchangeRates();
       await loadAllData();
 
-      const grpExpParam = urlParams.get('groupExpense');
       if (grpExpParam) {
-        const senderId = urlParams.get('senderId') || currentUser.userId;
-        const senderName = urlParams.get('senderName') || currentUser.displayName;
+        const senderId = extractParamFromUrlOrState('senderId') || currentUser.userId;
+        const senderName = extractParamFromUrlOrState('senderName') || currentUser.displayName;
         const recorded = await recordQuickSharedExpense({
           rawText: grpExpParam,
           payerId: senderId,
@@ -955,8 +959,13 @@
       }
     };
 
+    async function manualRefreshData() {
+      playClickSound();
+      await loadAllData();
+    }
+
     async function initLiff() {
-      const queryGroupId = extractGroupIdFromUrl();
+      const queryGroupId = extractParamFromUrlOrState('groupId');
 
       try {
         await liff.init({ liffId: LIFF_ID });
@@ -974,34 +983,42 @@
         document.getElementById('userAvatar').src = currentUser.pictureUrl;
 
         const context = liff.getContext();
-        if (context && context.groupId) {
+        if (queryGroupId) {
+          currentGroupId = queryGroupId;
+          hasExplicitGroupId = true;
+          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
+        } else if (context && context.groupId) {
           currentGroupId = context.groupId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札（旅伴與帳目同步）';
+          hasExplicitGroupId = true;
+          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結多人聊天室手札（旅伴與帳目同步）';
-        } else if (queryGroupId) {
-          currentGroupId = queryGroupId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札（旅伴與帳目同步）';
+          hasExplicitGroupId = true;
+          document.getElementById('groupStatusText').innerText = `✅ 已連結聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
-          document.getElementById('groupStatusText').innerText = '📌 正在比對所屬群組手札...';
+          hasExplicitGroupId = false;
+          document.getElementById('groupStatusText').innerText = '🔍 正在自動比對雲端群組帳目...';
         }
 
-        const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-        await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
-          GroupID: currentGroupId,
-          UserID: currentUser.userId,
-          DisplayName: currentUser.displayName,
-          PictureUrl: currentUser.pictureUrl,
-          UpdatedAt: now
-        });
+        if (hasExplicitGroupId) {
+          const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+          await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
+            GroupID: currentGroupId,
+            UserID: currentUser.userId,
+            DisplayName: currentUser.displayName,
+            PictureUrl: currentUser.pictureUrl,
+            UpdatedAt: now
+          });
+        }
       } catch (err) {
         if (queryGroupId) {
           currentGroupId = queryGroupId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札';
+          hasExplicitGroupId = true;
+          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
-          document.getElementById('groupStatusText').innerText = '⚠️ 單機手札模式（比對雲端群組中）';
+          hasExplicitGroupId = false;
+          document.getElementById('groupStatusText').innerText = '🔍 正在比對雲端群組手札...';
         }
       }
     }
@@ -1033,29 +1050,46 @@
           fsListDocs('budgets')
         ]);
 
-        // 若未帶 groupId 且目前為 PERSONAL_ 或單機預設群組，自動從 trips 比對所屬群組（C 或 R 開頭）
-        const isUnboundGroup =
-          String(currentGroupId).startsWith('PERSONAL_') ||
-          String(currentGroupId) === 'LOCAL_DEMO_GROUP';
+        // 若開啟網頁時未明確取得 groupId，自動從 trips 與 expenses 找出該使用者所屬的最新群組（C 或 R 開頭）
+        if (!hasExplicitGroupId) {
+          let matchedGroupId = '';
 
-        if (isUnboundGroup) {
-          let candidateTrips = allTrips.filter(m =>
-            String(m.UserID) === String(currentUser.userId) &&
-            (String(m.GroupID).startsWith('C') || String(m.GroupID).startsWith('R'))
-          );
+          // 1. 先從 trips 找該 userId 參與的群組（C 或 R 開頭）
+          const userTrips = allTrips
+            .filter(m => String(m.UserID || '').trim() === String(currentUser.userId).trim() &&
+              (String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R')))
+            .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
 
-          if (candidateTrips.length === 0) {
-            candidateTrips = allTrips.filter(m =>
-              String(m.GroupID).startsWith('C') || String(m.GroupID).startsWith('R')
-            );
+          if (userTrips.length > 0) {
+            matchedGroupId = String(userTrips[0].GroupID).trim();
           }
 
-          if (candidateTrips.length > 0) {
-            candidateTrips.sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
-            const matchedGroupId = String(candidateTrips[0].GroupID);
-            if (matchedGroupId !== currentGroupId) {
-              currentGroupId = matchedGroupId;
-              loadTripRangeLocal();
+          // 2. 若 trips 找不到（例如尚未登入 LIFF 或以新帳號開啟），從 expenses 找最新一筆群組帳目的 GroupID
+          if (!matchedGroupId) {
+            const groupExps = allExp
+              .filter(e => String(e.GroupID || '').trim().startsWith('C') || String(e.GroupID || '').trim().startsWith('R'))
+              .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
+            if (groupExps.length > 0) {
+              matchedGroupId = String(groupExps[0].GroupID).trim();
+            }
+          }
+
+          // 3. 再從所有 trips 找最新一筆群組的 GroupID
+          if (!matchedGroupId) {
+            const anyGroupTrips = allTrips
+              .filter(m => String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R'))
+              .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
+            if (anyGroupTrips.length > 0) {
+              matchedGroupId = String(anyGroupTrips[0].GroupID).trim();
+            }
+          }
+
+          if (matchedGroupId) {
+            currentGroupId = matchedGroupId;
+            loadTripRangeLocal();
+            document.getElementById('groupStatusText').innerText = `✅ 已自動連結群組手札（${currentGroupId.slice(0, 8)}...）`;
+
+            if (currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
               const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
               await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
                 GroupID: currentGroupId,
@@ -1065,24 +1099,35 @@
                 UpdatedAt: now
               });
             }
-            document.getElementById('groupStatusText').innerText = '✅ 已自動連結群組共同手札（旅伴與帳目同步）';
-          } else if (String(currentGroupId).startsWith('PERSONAL_')) {
-            document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組開啟可多人同步）';
+          } else {
+            document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組輸入記帳後自動同步）';
           }
         }
 
-        const groupMembers = allTrips.filter(m => String(m.GroupID) === String(currentGroupId));
+        const targetGid = String(currentGroupId).trim();
+
+        const groupMembers = allTrips.filter(m => String(m.GroupID || '').trim() === targetGid);
         const map = new Map();
-        map.set(currentUser.userId, { UserID: currentUser.userId, DisplayName: currentUser.displayName });
-        groupMembers.forEach(m => { if (m.UserID) map.set(m.UserID, m); });
+        if (currentUser.userId !== 'U_DEMO_1' || groupMembers.length === 0) {
+          map.set(currentUser.userId, { UserID: currentUser.userId, DisplayName: currentUser.displayName });
+        }
+        groupMembers.forEach(m => {
+          if (m.UserID) map.set(String(m.UserID).trim(), m);
+        });
         members = Array.from(map.values());
 
-        itineraries = allItin.filter(i => String(i.GroupID) === String(currentGroupId));
-        expenses = allExp.filter(e => String(e.GroupID) === String(currentGroupId));
-        repayments = allRepay.filter(r => String(r.GroupID) === String(currentGroupId));
-        personalExpenses = allPExp.filter(p => String(p.GroupID) === String(currentGroupId) && String(p.UserID) === String(currentUser.userId));
+        itineraries = allItin.filter(i => String(i.GroupID || '').trim() === targetGid);
+        expenses = allExp.filter(e => String(e.GroupID || '').trim() === targetGid);
+        repayments = allRepay.filter(r => String(r.GroupID || '').trim() === targetGid);
+        personalExpenses = allPExp.filter(p =>
+          String(p.GroupID || '').trim() === targetGid &&
+          String(p.UserID || '').trim() === String(currentUser.userId).trim()
+        );
 
-        const userBudget = allBudgets.find(b => String(b.GroupID) === String(currentGroupId) && String(b.UserID) === String(currentUser.userId));
+        const userBudget = allBudgets.find(b =>
+          String(b.GroupID || '').trim() === targetGid &&
+          String(b.UserID || '').trim() === String(currentUser.userId).trim()
+        );
         personalBudgetTWD = userBudget ? Number(userBudget.BudgetTWD) || 0 : 0;
 
         let highestDay = maxTripDays;
@@ -1188,7 +1233,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅遊行程（起訖日期 + 飯店/露營區搜尋 + 通勤時間）
+    // 分頁 1：旅遊行程
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
