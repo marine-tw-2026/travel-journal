@@ -899,6 +899,19 @@
       return true;
     }
 
+    function extractGroupIdFromUrl() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const directGroupId = urlParams.get('groupId');
+      if (directGroupId) return decodeURIComponent(directGroupId).trim();
+
+      const liffState = urlParams.get('liff.state');
+      if (liffState) {
+        const match = liffState.match(/groupId=([^&]+)/);
+        if (match) return decodeURIComponent(match[1]).trim();
+      }
+      return '';
+    }
+
     // ========================================================
     // 初始化與生命週期
     // ========================================================
@@ -943,8 +956,7 @@
     };
 
     async function initLiff() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryGroupId = urlParams.get('groupId');
+      const queryGroupId = extractGroupIdFromUrl();
 
       try {
         await liff.init({ liffId: LIFF_ID });
@@ -973,7 +985,7 @@
           document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札（旅伴與帳目同步）';
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
-          document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組開啟可多人同步）';
+          document.getElementById('groupStatusText').innerText = '📌 正在比對所屬群組手札...';
         }
 
         const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -985,7 +997,12 @@
           UpdatedAt: now
         });
       } catch (err) {
-        document.getElementById('groupStatusText').innerText = '⚠️ 單機手札模式';
+        if (queryGroupId) {
+          currentGroupId = queryGroupId;
+          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札';
+        } else {
+          document.getElementById('groupStatusText').innerText = '⚠️ 單機手札模式（比對雲端群組中）';
+        }
       }
     }
 
@@ -1015,6 +1032,44 @@
           fsListDocs('personalExpenses'),
           fsListDocs('budgets')
         ]);
+
+        // 若未帶 groupId 且目前為 PERSONAL_ 或單機預設群組，自動從 trips 比對所屬群組（C 或 R 開頭）
+        const isUnboundGroup =
+          String(currentGroupId).startsWith('PERSONAL_') ||
+          String(currentGroupId) === 'LOCAL_DEMO_GROUP';
+
+        if (isUnboundGroup) {
+          let candidateTrips = allTrips.filter(m =>
+            String(m.UserID) === String(currentUser.userId) &&
+            (String(m.GroupID).startsWith('C') || String(m.GroupID).startsWith('R'))
+          );
+
+          if (candidateTrips.length === 0) {
+            candidateTrips = allTrips.filter(m =>
+              String(m.GroupID).startsWith('C') || String(m.GroupID).startsWith('R')
+            );
+          }
+
+          if (candidateTrips.length > 0) {
+            candidateTrips.sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
+            const matchedGroupId = String(candidateTrips[0].GroupID);
+            if (matchedGroupId !== currentGroupId) {
+              currentGroupId = matchedGroupId;
+              loadTripRangeLocal();
+              const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+              await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
+                GroupID: currentGroupId,
+                UserID: currentUser.userId,
+                DisplayName: currentUser.displayName,
+                PictureUrl: currentUser.pictureUrl || '',
+                UpdatedAt: now
+              });
+            }
+            document.getElementById('groupStatusText').innerText = '✅ 已自動連結群組共同手札（旅伴與帳目同步）';
+          } else if (String(currentGroupId).startsWith('PERSONAL_')) {
+            document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組開啟可多人同步）';
+          }
+        }
 
         const groupMembers = allTrips.filter(m => String(m.GroupID) === String(currentGroupId));
         const map = new Map();
@@ -1252,7 +1307,6 @@
 
       const candidates = [];
 
-      // 來源 1：Photon（對飯店、露營區、民宿、地標搜尋較友善）
       try {
         const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=zh`);
         if (pRes.ok) {
@@ -1274,7 +1328,6 @@
         }
       } catch (e) {}
 
-      // 來源 2：Nominatim
       try {
         const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&accept-language=zh-TW`);
         if (nRes.ok) {
@@ -1291,7 +1344,6 @@
         }
       } catch (e) {}
 
-      // 去重（相近座標且名稱相同）
       const unique = [];
       candidates.forEach(item => {
         if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
@@ -1382,7 +1434,6 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    // 較精準的通勤時間估算：依距離級距調整蜿蜒度與平均速度
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const straightKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon);
