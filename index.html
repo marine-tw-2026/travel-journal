@@ -158,8 +158,8 @@
         <div class="washi-tape washi-tape-green"></div>
         <div class="pt-1 space-y-2.5">
           <div class="flex flex-col items-start gap-1.5">
-            <h2 class="text-sm font-bold text-[#4B3D30]">🗓️ 旅程起訖日期</h2>
-            <span id="tripRangeSummary" class="text-[11px] font-bold text-[#9C623E] bg-[#EFE6D5] px-2.5 py-0.5 rounded-full"></span>
+            <h2 class="text-sm font-bold text-[#4B3D30] whitespace-nowrap">🗓️ 旅程起訖日期</h2>
+            <span id="tripRangeSummary" class="inline-block text-[11px] font-bold text-[#9C623E] bg-[#EFE6D5] px-2.5 py-0.5 rounded-full"></span>
           </div>
           <div class="space-y-2">
             <div class="min-w-0">
@@ -247,7 +247,7 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <div class="min-w-0">
               <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程預算表</h2>
-              <p class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見 </p>
+              <p class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見</p>
             </div>
             <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
               ✏️ 設定預算
@@ -454,7 +454,7 @@
 
           <div class="journal-card rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="font-bold text-base">📋 共同帳目明細</h2>
+              <h2 class="font-bold text-base">📋 管理帳目與明細</h2>
               <span id="totalExpenseBadge" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-full font-bold">共 0 筆</span>
             </div>
             <input type="text" id="searchExpenseInput" oninput="renderExpenses()" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
@@ -566,8 +566,33 @@
     const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
-    // 若有 Google Maps Places / Geocoding API Key 可填入下方；留空則自動以多來源地圖搜尋
+    // 填入已啟用 Maps JavaScript API 與 Places API 的 Google Maps API Key
     const GOOGLE_MAPS_API_KEY = '';
+
+    let googleMapsReadyPromise = null;
+
+    function ensureGoogleMapsPlacesLoaded() {
+      if (!GOOGLE_MAPS_API_KEY) return Promise.resolve(false);
+      if (window.google && window.google.maps && window.google.maps.places) {
+        return Promise.resolve(true);
+      }
+      if (googleMapsReadyPromise) return googleMapsReadyPromise;
+
+      googleMapsReadyPromise = new Promise(resolve => {
+        const callbackName = '__initGooglePlaces_' + Date.now();
+        window[callbackName] = () => {
+          resolve(Boolean(window.google && window.google.maps && window.google.maps.places));
+        };
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&libraries=places&language=zh-TW&callback=${callbackName}`;
+        script.async = true;
+        script.defer = true;
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+
+      return googleMapsReadyPromise;
+    }
 
     let currentGroupId = '';
     let hasExplicitGroupId = false;
@@ -1244,36 +1269,52 @@
       searchDebounceTimer = setTimeout(() => searchMapPlaces(), 400);
     }
 
-    // 多來源地點搜尋（支援 Google Places Text Search + Nominatim + Photon）
+    function searchGooglePlacesBySdk(queryText) {
+      return new Promise(resolve => {
+        try {
+          const dummyDiv = document.createElement('div');
+          const service = new google.maps.places.PlacesService(dummyDiv);
+          service.textSearch(
+            { query: queryText, language: 'zh-TW' },
+            (results, status) => {
+              if (status !== google.maps.places.PlacesServiceStatus.OK || !Array.isArray(results)) {
+                resolve([]);
+                return;
+              }
+              const mapped = results.slice(0, 6).map(r => {
+                const loc = r.geometry && r.geometry.location;
+                if (!loc) return null;
+                return {
+                  name: r.name || queryText,
+                  sub: r.formatted_address || 'Google 地圖地點',
+                  lat: typeof loc.lat === 'function' ? loc.lat() : parseFloat(loc.lat),
+                  lon: typeof loc.lng === 'function' ? loc.lng() : parseFloat(loc.lng)
+                };
+              }).filter(item => item && Number.isFinite(item.lat) && Number.isFinite(item.lon));
+              resolve(mapped);
+            }
+          );
+        } catch (e) {
+          resolve([]);
+        }
+      });
+    }
+
+    // 多來源地點搜尋（支援 Google Maps Places SDK + Nominatim + Photon）
     async function queryPlacesMultiSource(queryText) {
       const q = String(queryText || '').trim();
       if (!q) return [];
 
       const candidates = [];
 
-      // 1. 若有設定 Google Maps API Key，優先使用 Google Places Text Search（與 Google 地圖最一致）
-      if (GOOGLE_MAPS_API_KEY) {
-        try {
-          const gUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(q)}&language=zh-TW&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`;
-          const gRes = await fetch(gUrl);
-          if (gRes.ok) {
-            const gData = await gRes.json();
-            (gData.results || []).slice(0, 6).forEach(r => {
-              const loc = r.geometry && r.geometry.location;
-              if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
-                candidates.push({
-                  name: r.name || q,
-                  sub: r.formatted_address || 'Google 地圖地點',
-                  lat: parseFloat(loc.lat),
-                  lon: parseFloat(loc.lng)
-                });
-              }
-            });
-          }
-        } catch (e) {}
+      // 1. 若有設定 Google Maps API Key，優先使用 Google Maps Places SDK
+      const hasGoogle = await ensureGoogleMapsPlacesLoaded();
+      if (hasGoogle) {
+        const gPlaces = await searchGooglePlacesBySdk(q);
+        candidates.push(...gPlaces);
       }
 
-      // 2. Nominatim 搜尋（加上 Taiwan / Asia 語系輔助台灣與周邊景點）
+      // 2. Nominatim 補充搜尋
       try {
         const nUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW`;
         const nRes = await fetch(nUrl);
@@ -1335,7 +1376,10 @@
 
       const places = await queryPlacesMultiSource(q);
       if (!places || places.length === 0) {
-        box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">查無此地標座標，仍可直接儲存，並於行程卡片點選「在 Google 地圖查看地點」查看。</div>`;
+        const fallbackHint = GOOGLE_MAPS_API_KEY
+          ? '查無此地標座標，仍可直接按「貼入旅遊行程表」儲存，並於卡片中開啟 Google 地圖搜尋。'
+          : '尚未填入 Google Maps API Key，開源地圖查不到此地標；仍可直接按「貼入旅遊行程表」儲存，並於卡片中開啟 Google 地圖查看。';
+        box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">${fallbackHint}</div>`;
         return;
       }
 
@@ -1435,7 +1479,6 @@
         speedKmh = straightKm > 50 ? 68 : (straightKm > 15 ? 46 : 29);
         bufferMin = 3;
       } else {
-        // 大眾運輸（含轉乘與候車緩衝）
         windingFactor = straightKm > 40 ? 1.32 : 1.22;
         speedKmh = straightKm > 80 ? 76 : (straightKm > 20 ? 36 : 24);
         bufferMin = 8;
