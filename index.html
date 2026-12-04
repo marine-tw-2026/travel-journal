@@ -605,7 +605,7 @@
     let modalResolver = null;
 
     // ========================================================
-    // 雲端資料存取輔助函式（防快取）
+    // 雲端資料存取輔助函式
     // ========================================================
     function toFirestoreFields(obj) {
       const fields = {};
@@ -643,19 +643,19 @@
     }
 
     async function fsListDocs(collectionName) {
-  const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
-  const res = await fetch(url, {
-    cache: 'no-store',
-    headers: { 'Cache-Control': 'no-cache' }
-  });
-  if (res.status === 404) return [];
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`讀取 ${collectionName} 失敗 (${res.status}): ${errText}`);
-  }
-  const data = await res.json();
-  return (data.documents || []).map(fromFirestoreDoc);
-}
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
+      const res = await fetch(url, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' }
+      });
+      if (res.status === 404) return [];
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`讀取 ${collectionName} 失敗 (${res.status}): ${errText}`);
+      }
+      const data = await res.json();
+      return (data.documents || []).map(fromFirestoreDoc);
+    }
 
     async function fsUpsertDoc(collectionName, docId, payload) {
       const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
@@ -731,7 +731,7 @@
     }
 
     // ========================================================
-    // 日期區間計算輔助函式（幾年幾月幾號到幾年幾月幾號）
+    // 日期區間計算輔助函式
     // ========================================================
     function formatDateStr(dateObj) {
       const y = dateObj.getFullYear();
@@ -1053,11 +1053,9 @@
           fsListDocs('budgets')
         ]);
 
-        // 若開啟網頁時未明確取得 groupId，自動從 trips 與 expenses 找出該使用者所屬的最新群組（C 或 R 開頭）
         if (!hasExplicitGroupId) {
           let matchedGroupId = '';
 
-          // 1. 先從 trips 找該 userId 參與的群組（C 或 R 開頭）
           const userTrips = allTrips
             .filter(m => String(m.UserID || '').trim() === String(currentUser.userId).trim() &&
               (String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R')))
@@ -1067,7 +1065,6 @@
             matchedGroupId = String(userTrips[0].GroupID).trim();
           }
 
-          // 2. 若 trips 找不到（例如尚未登入 LIFF 或以新帳號開啟），從 expenses 找最新一筆群組帳目的 GroupID
           if (!matchedGroupId) {
             const groupExps = allExp
               .filter(e => String(e.GroupID || '').trim().startsWith('C') || String(e.GroupID || '').trim().startsWith('R'))
@@ -1077,7 +1074,6 @@
             }
           }
 
-          // 3. 再從所有 trips 找最新一筆群組的 GroupID
           if (!matchedGroupId) {
             const anyGroupTrips = allTrips
               .filter(m => String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R'))
