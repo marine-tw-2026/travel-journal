@@ -621,7 +621,11 @@
     async function fsListDocs(collectionName) {
       const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`Firestore 讀取 ${collectionName} 失敗 (${res.status})`);
+      if (res.status === 404) return [];
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Firestore 讀取 ${collectionName} 失敗 (${res.status}): ${errText}`);
+      }
       const data = await res.json();
       return (data.documents || []).map(fromFirestoreDoc);
     }
@@ -633,7 +637,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: toFirestoreFields(payload) })
       });
-      if (!res.ok) throw new Error(`Firestore 寫入 ${collectionName}/${docId} 失敗 (${res.status})`);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Firestore 寫入 ${collectionName}/${docId} 失敗 (${res.status}): ${errText}`);
+      }
       return await res.json();
     }
 
@@ -818,7 +825,7 @@
         renderAllViews();
       } catch (e) {
         await openJournalModal({
-          message: '讀取 Firestore 資料失敗，請確認 Firestore 資料庫已建立且規則已發布。',
+          message: '讀取 Firestore 資料失敗：\n' + (e && e.message ? e.message : String(e)),
           isPrompt: false,
           showCancel: false
         });
