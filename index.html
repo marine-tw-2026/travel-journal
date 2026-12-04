@@ -7,10 +7,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=UoqMunThenKhung&display=swap');
 
     * {
-      font-family: 'Kaisei Decol', serif !important;
+      font-family: 'UoqMunThenKhung', serif !important;
       box-sizing: border-box;
     }
 
@@ -115,12 +115,12 @@
             </svg>
             <h1 class="text-2xl font-bold tracking-wider text-[#4B3D30] truncate">旅人手札</h1>
           </div>
-          <p id="groupStatusText" class="text-xs text-[#7D6855] mt-1 truncate">正在翻開手札連線中...</p>
+          <p id="groupStatusText" class="text-xs text-[#7D6855] mt-1 truncate">正在更新連線中...</p>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
-            🔄 同步
+            🔄 更新
           </button>
           <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[130px]">
             <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
@@ -143,7 +143,7 @@
 
   <div id="loadingBanner" style="display: none;" class="max-w-lg mx-auto mt-4 px-4">
     <div class="bg-[#EFE6D5] border border-dashed border-[#C49A6C] text-[#6E5B4B] text-xs py-2 px-4 rounded-xl text-center">
-      ✒️ 正在同步手札內容...
+      ✒️ 正在更新手札內容...
     </div>
   </div>
 
@@ -154,21 +154,21 @@
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
-      <div class="journal-card rounded-2xl p-4 mb-4">
+      <div class="journal-card rounded-2xl p-4 mb-7">
         <div class="washi-tape washi-tape-green"></div>
         <div class="pt-1 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-[#4B3D30]">🗓️ 本群組旅程起訖日期</h2>
+            <h2 class="text-sm font-bold text-[#4B3D30]">🗓️ 旅程起訖日期</h2>
             <span id="tripRangeSummary" class="text-[11px] font-bold text-[#9C623E] bg-[#EFE6D5] px-2.5 py-0.5 rounded-full"></span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="space-y-2">
             <div class="min-w-0">
               <label class="block text-[11px] text-[#6E5B4B] mb-1">出發日期</label>
-              <input type="date" id="tripStartDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs font-medium block">
+              <input type="date" id="tripStartDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-xs font-medium block">
             </div>
             <div class="min-w-0">
               <label class="block text-[11px] text-[#6E5B4B] mb-1">結束日期</label>
-              <input type="date" id="tripEndDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs font-medium block">
+              <input type="date" id="tripEndDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-xs font-medium block">
             </div>
           </div>
         </div>
@@ -185,10 +185,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
               <label class="block text-xs text-[#6E5B4B] mb-1">行程日期</label>
-              <div class="flex gap-1.5">
-                <select id="itinDay" class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium"></select>
-                <button type="button" onclick="addNewTripDay()" class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] font-bold px-3 rounded-xl text-xs whitespace-nowrap shrink-0 hover:bg-[#E5D9C5]">+ 1天</button>
-              </div>
+              <select id="itinDay" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium block"></select>
             </div>
             <div class="min-w-0">
               <label class="block text-xs text-[#6E5B4B] mb-1">抵達 / 預計時間</label>
@@ -197,9 +194,9 @@
           </div>
 
           <div class="relative min-w-0">
-            <label class="block text-xs text-[#6E5B4B] mb-1">搜尋景點 / 飯店 / 露營區 / 車站</label>
+            <label class="block text-xs text-[#6E5B4B] mb-1">搜尋地點</label>
             <div class="flex gap-1.5">
-              <input type="text" id="itinPlace" oninput="handlePlaceInput()" placeholder="例如：清境農場露營區、星野飯店、清水寺" class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+              <input type="text" id="itinPlace" oninput="handlePlaceInput()" placeholder="輸入景點／飯店／車站等" class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
               <button type="button" onclick="searchMapPlaces()" class="bg-[#6B7B58] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#596848]">🔍 搜尋</button>
             </div>
             <div id="placeSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#C49A6C] rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-[#EFE6D5]"></div>
@@ -207,8 +204,8 @@
           </div>
 
           <div class="min-w-0">
-            <label class="block text-xs text-[#6E5B4B] mb-1">手札筆記備註</label>
-            <textarea id="itinNote" rows="2" placeholder="記錄營位／房號、預約代號、門票資訊或心情隨筆..." class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm"></textarea>
+            <label class="block text-xs text-[#6E5B4B] mb-1">手札筆記</label>
+            <textarea id="itinNote" rows="2" placeholder="紀錄預約編號、門票資訊或心情隨筆... " class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm"></textarea>
           </div>
 
           <div class="flex gap-2">
@@ -223,11 +220,7 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 mb-2 px-1">
-        <span class="text-xs font-bold text-[#6E5B4B]">📅 每日行程路線</span>
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="deleteSelectedOrLastDay()" class="text-xs text-red-700 font-bold underline">🗑️ 刪除最後一天</button>
-          <button type="button" onclick="addNewTripDay()" class="text-xs text-[#9C623E] font-bold underline">+ 延長一天</button>
-        </div>
+        <span class="text-xs font-bold text-[#6E5B4B]">📅 旅遊行程總覽</span>
       </div>
       <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
       <div id="itineraryList" class="space-y-3"></div>
@@ -240,10 +233,10 @@
 
       <div class="bg-[#EFE6D5] border border-[#D5C7B2] p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 mb-5">
         <button id="subnav-personal" onclick="switchLedgerSubTab('personal')" class="py-2 rounded-xl text-xs font-bold transition sub-tab-active">
-          👛 個人帳本（含預算）
+          👛 個人帳本
         </button>
         <button id="subnav-shared" onclick="switchLedgerSubTab('shared')" class="py-2 rounded-xl text-xs font-bold transition sub-tab-inactive">
-          🤝 共同帳本（明細與結算）
+          🤝 共同帳本
         </button>
       </div>
 
@@ -253,7 +246,7 @@
           <div class="washi-tape washi-tape-green"></div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <div class="min-w-0">
-              <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程個人預算表</h2>
+              <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程預算表</h2>
               <p class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見 · 自動加總共同分擔花費</p>
             </div>
             <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
@@ -364,10 +357,10 @@
 
         <div class="flex gap-2">
           <button id="sharedView-listBtn" onclick="switchSharedView('list')" class="flex-1 py-2 rounded-xl text-xs font-bold border border-[#9C623E] bg-[#9C623E] text-white">
-            📋 新增花費與帳目明細
+            📋 管理帳目與明細
           </button>
           <button id="sharedView-settleBtn" onclick="switchSharedView('settle')" class="flex-1 py-2 rounded-xl text-xs font-bold border border-[#D5C7B2] bg-[#FFFDF9] text-[#6E5B4B]">
-            ⚖️ 智慧結算與中途還款
+            ⚖️ 費用結算與還款
           </button>
         </div>
 
@@ -498,7 +491,7 @@
 
           <div class="journal-card rounded-2xl p-4">
             <button onclick="toggleAccordion('repayFormBody')" class="w-full flex items-center justify-between font-bold text-[#6B7B58] gap-2">
-              <span class="text-left">💵 記錄中途還款（還款後自動重算）</span>
+              <span class="text-left">💵 新增還款紀錄</span>
               <span id="repayFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
             </button>
             <div id="repayFormBody" style="display: none;" class="mt-4 space-y-3 pt-3 sketch-divider">
@@ -532,7 +525,7 @@
             </div>
 
             <div id="repaymentHistorySection" class="mt-4 pt-3 sketch-divider" style="display: none;">
-              <p class="text-xs font-bold text-[#6E5B4B] mb-2">📜 已記錄的中途還款明細</p>
+              <p class="text-xs font-bold text-[#6E5B4B] mb-2">📜 已記錄的還款明細</p>
               <div id="repaymentList" class="space-y-2"></div>
             </div>
           </div>
@@ -567,12 +560,14 @@
 
   <script>
     // ========================================================
-    // 【重要設定區】LINE LIFF 與雲端資料庫設定
+    // 【重要設定區】LINE LIFF、雲端資料庫與 Google 地圖設定
     // ========================================================
     const LIFF_ID = '2012988888-9vryrOKH';
     const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
+    // 若有 Google Maps Places / Geocoding API Key 可填入下方；留空則自動以多來源地圖搜尋
+    const GOOGLE_MAPS_API_KEY = '';
 
     let currentGroupId = '';
     let hasExplicitGroupId = false;
@@ -991,19 +986,19 @@
         if (queryGroupId) {
           currentGroupId = queryGroupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.groupId) {
           currentGroupId = context.groupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 聊天室手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '📌 個人專屬手札（於群組點開可進入該群組手札）';
+          document.getElementById('groupStatusText').innerText = '個人專屬手札（於群組點開可進入該群組手札）';
         }
 
         if (hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
@@ -1020,11 +1015,11 @@
         if (queryGroupId) {
           currentGroupId = queryGroupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
           currentGroupId = 'LOCAL_DEMO_GROUP';
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '📌 獨立手札模式';
+          document.getElementById('groupStatusText').innerText = '獨立手札模式';
         }
       }
     }
@@ -1056,7 +1051,6 @@
           fsListDocs('budgets')
         ]);
 
-        // 若未明確拿到群組 ID，只找「自己有參與（在 trips 或 expenses 出現過）」且最新的群組，避免跨群混用
         if (!hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
           const myGroupIds = new Set();
           allTrips.forEach(m => {
@@ -1087,7 +1081,7 @@
 
             currentGroupId = candidates[0].gid;
             loadTripRangeLocal();
-            document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
+            document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
           }
         }
 
@@ -1103,7 +1097,6 @@
         });
         members = Array.from(map.values());
 
-        // 嚴格依 targetGid 篩選，每個群組擁有獨立的行程、共同帳目、還款與個人預算
         itineraries = allItin.filter(i => String(i.GroupID || '').trim() === targetGid);
         expenses = allExp.filter(e => String(e.GroupID || '').trim() === targetGid);
         repayments = allRepay.filter(r => String(r.GroupID || '').trim() === targetGid);
@@ -1134,7 +1127,7 @@
         renderAllViews();
       } catch (e) {
         await openJournalModal({
-          message: '讀取手札資料失敗：\n' + (e && e.message ? e.message : String(e)),
+          message: '更新手札資料失敗：\n' + (e && e.message ? e.message : String(e)),
           isPrompt: false,
           showCancel: false
         });
@@ -1239,89 +1232,6 @@
       }
     }
 
-    function addNewTripDay() {
-      playClickSound();
-      maxTripDays += 1;
-      tripEndDate = addDaysToDateStr(tripStartDate, maxTripDays - 1);
-      document.getElementById('tripEndDate').value = tripEndDate;
-      saveTripRangeLocal();
-      renderDayOptions();
-      document.getElementById('itinDay').value = String(maxTripDays);
-      selectedDay = String(maxTripDays);
-      renderItinerary();
-    }
-
-    async function deleteSelectedOrLastDay() {
-      await deleteTripDay(maxTripDays);
-    }
-
-    async function deleteTripDay(targetDay) {
-      const dayNum = Number(targetDay);
-      if (maxTripDays <= 1) {
-        await openJournalModal({
-          message: '至少需要保留 1 天行程，無法再刪除最後一天。',
-          isPrompt: false,
-          showCancel: false
-        });
-        return;
-      }
-
-      const targetDateStr = getDateForDayNumber(dayNum);
-      const confirmed = await openJournalModal({
-        message: `確定要刪除第 ${dayNum} 天（${formatChineseDate(targetDateStr)}）嗎？\n該天的行程紀錄也會一併移除。`,
-        isPrompt: false,
-        showCancel: true
-      });
-      if (!confirmed) return;
-
-      playClickSound();
-      document.getElementById('loadingBanner').style.display = 'block';
-
-      try {
-        const itemsToDelete = itineraries.filter(item => Number(item.Day) === dayNum);
-        for (const item of itemsToDelete) {
-          await fsDeleteDoc('itineraries', item.ItemID || item._docId);
-        }
-
-        const updatedItineraries = itineraries
-          .filter(item => Number(item.Day) !== dayNum)
-          .map(item => {
-            const d = Number(item.Day);
-            return d > dayNum ? { ...item, Day: String(d - 1) } : item;
-          });
-
-        for (const item of updatedItineraries) {
-          if (Number(item.Day) >= dayNum) {
-            await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
-              ItemID: item.ItemID,
-              GroupID: currentGroupId,
-              Day: item.Day,
-              Time: String(item.Time).slice(0, 5),
-              Place: item.Place,
-              Transport: item.Transport || 'metro',
-              Note: item.Note || '',
-              CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
-            });
-          }
-        }
-
-        itineraries = updatedItineraries;
-        maxTripDays = Math.max(1, maxTripDays - 1);
-        tripEndDate = addDaysToDateStr(tripStartDate, maxTripDays - 1);
-        document.getElementById('tripEndDate').value = tripEndDate;
-        saveTripRangeLocal();
-
-        if (Number(selectedDay) > maxTripDays) {
-          selectedDay = 'ALL';
-        }
-
-        renderDayOptions();
-        renderItinerary();
-      } finally {
-        document.getElementById('loadingBanner').style.display = 'none';
-      }
-    }
-
     function handlePlaceInput() {
       currentPlaceCoord = null;
       document.getElementById('selectedCoordBadge').style.display = 'none';
@@ -1331,15 +1241,58 @@
         document.getElementById('placeSearchResults').style.display = 'none';
         return;
       }
-      searchDebounceTimer = setTimeout(() => searchMapPlaces(), 500);
+      searchDebounceTimer = setTimeout(() => searchMapPlaces(), 400);
     }
 
+    // 多來源地點搜尋（支援 Google Places Text Search + Nominatim + Photon）
     async function queryPlacesMultiSource(queryText) {
       const q = String(queryText || '').trim();
       if (!q) return [];
 
       const candidates = [];
 
+      // 1. 若有設定 Google Maps API Key，優先使用 Google Places Text Search（與 Google 地圖最一致）
+      if (GOOGLE_MAPS_API_KEY) {
+        try {
+          const gUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(q)}&language=zh-TW&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`;
+          const gRes = await fetch(gUrl);
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            (gData.results || []).slice(0, 6).forEach(r => {
+              const loc = r.geometry && r.geometry.location;
+              if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
+                candidates.push({
+                  name: r.name || q,
+                  sub: r.formatted_address || 'Google 地圖地點',
+                  lat: parseFloat(loc.lat),
+                  lon: parseFloat(loc.lng)
+                });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      // 2. Nominatim 搜尋（加上 Taiwan / Asia 語系輔助台灣與周邊景點）
+      try {
+        const nUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW`;
+        const nRes = await fetch(nUrl);
+        if (nRes.ok) {
+          const nData = await nRes.json();
+          (nData || []).forEach(p => {
+            const parts = String(p.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
+            const primaryTitle = (p.name && p.name.trim()) ? p.name.trim() : (parts[0] || q);
+            candidates.push({
+              name: primaryTitle,
+              sub: parts.slice(1, 4).join(' · ') || '地圖地點',
+              lat: parseFloat(p.lat),
+              lon: parseFloat(p.lon)
+            });
+          });
+        }
+      } catch (e) {}
+
+      // 3. Photon 補充搜尋
       try {
         const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=zh`);
         if (pRes.ok) {
@@ -1361,22 +1314,6 @@
         }
       } catch (e) {}
 
-      try {
-        const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&accept-language=zh-TW`);
-        if (nRes.ok) {
-          const nData = await nRes.json();
-          (nData || []).forEach(p => {
-            const parts = String(p.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
-            candidates.push({
-              name: parts[0] || q,
-              sub: parts.slice(1, 4).join(' · ') || '地圖地點',
-              lat: parseFloat(p.lat),
-              lon: parseFloat(p.lon)
-            });
-          });
-        }
-      } catch (e) {}
-
       const unique = [];
       candidates.forEach(item => {
         if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
@@ -1394,11 +1331,11 @@
       if (!q) return;
       const box = document.getElementById('placeSearchResults');
       box.style.display = 'block';
-      box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">🔍 正在搜尋景點、飯店與露營區...</div>`;
+      box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">🔍 正在搜尋地點...</div>`;
 
       const places = await queryPlacesMultiSource(q);
       if (!places || places.length === 0) {
-        box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">找不到完全相符的地標，仍可直接儲存並於卡片中開啟 Google 地圖搜尋。</div>`;
+        box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">查無此地標座標，仍可直接儲存，並於行程卡片點選「在 Google 地圖查看地點」查看。</div>`;
         return;
       }
 
@@ -1448,7 +1385,7 @@
           Day: item.Day,
           Time: String(item.Time).slice(0, 5),
           Place: item.Place,
-          Transport: item.Transport || 'metro',
+          Transport: item.Transport || 'transit',
           Note: packedNote,
           CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
         });
@@ -1467,51 +1404,57 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function normalizeTransportMode(mode) {
+      if (mode === 'driving') return 'driving';
+      if (mode === 'motorcycle') return 'motorcycle';
+      if (mode === 'walking') return 'walking';
+      return 'transit';
+    }
+
+    // 精確估算景點間距離與通勤時間（支援：大眾運輸、開車、騎車、步行）
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
+      const m = normalizeTransportMode(mode);
       const straightKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon);
-      if (straightKm < 0.05) return '約 2 分鐘（距離 < 50 m）';
+      if (straightKm < 0.03) return '約 1 分鐘（約 30 m）';
 
       let windingFactor = 1.28;
-      if (mode === 'walking') windingFactor = 1.18;
-      else if (mode === 'train') windingFactor = 1.15;
-      else if (straightKm > 40) windingFactor = 1.38;
-      else if (straightKm < 5) windingFactor = 1.24;
-
-      const roadKm = straightKm * windingFactor;
-
-      let speedKmh = 26;
+      let speedKmh = 28;
       let bufferMin = 6;
 
-      if (mode === 'walking') {
+      if (m === 'walking') {
+        windingFactor = 1.16;
         speedKmh = 4.6;
         bufferMin = 0;
-      } else if (mode === 'bus') {
-        speedKmh = roadKm > 25 ? 36 : 19;
-        bufferMin = 8;
-      } else if (mode === 'metro' || mode === 'transit') {
-        speedKmh = roadKm > 20 ? 34 : 25;
-        bufferMin = 7;
-      } else if (mode === 'train') {
-        speedKmh = roadKm > 80 ? 95 : 58;
-        bufferMin = 12;
-      } else if (mode === 'driving') {
-        speedKmh = roadKm > 50 ? 68 : (roadKm > 15 ? 46 : 28);
+      } else if (m === 'motorcycle') {
+        windingFactor = 1.24;
+        speedKmh = straightKm > 30 ? 44 : (straightKm > 8 ? 36 : 26);
+        bufferMin = 2;
+      } else if (m === 'driving') {
+        windingFactor = straightKm > 40 ? 1.35 : 1.26;
+        speedKmh = straightKm > 50 ? 68 : (straightKm > 15 ? 46 : 29);
         bufferMin = 3;
+      } else {
+        // 大眾運輸（含轉乘與候車緩衝）
+        windingFactor = straightKm > 40 ? 1.32 : 1.22;
+        speedKmh = straightKm > 80 ? 76 : (straightKm > 20 ? 36 : 24);
+        bufferMin = 8;
       }
 
+      const roadKm = Number((straightKm * windingFactor).toFixed(1));
       const rawMins = (roadKm / speedKmh) * 60 + bufferMin;
-      const roundedMins = Math.max(2, Math.round(rawMins / 1) * 1);
+      const totalMins = Math.max(1, Math.round(rawMins));
       const distStr = roadKm < 1 ? `${Math.round(roadKm * 1000)} m` : `${roadKm.toFixed(1)} km`;
-      const timeStr = roundedMins >= 60
-        ? `${Math.floor(roundedMins / 60)} 小時 ${roundedMins % 60} 分`
-        : `${roundedMins} 分鐘`;
-      return `約 ${timeStr}（約 ${distStr}）`;
+      const timeStr = totalMins >= 60
+        ? `${Math.floor(totalMins / 60)} 小時 ${totalMins % 60} 分`
+        : `${totalMins} 分鐘`;
+      return `${distStr} · 約 ${timeStr}`;
     }
 
     function toGoogleMapTravelMode(mode) {
-      if (mode === 'walking') return 'walking';
-      if (mode === 'driving') return 'driving';
+      const m = normalizeTransportMode(mode);
+      if (m === 'walking') return 'walking';
+      if (m === 'driving' || m === 'motorcycle') return 'driving';
       return 'transit';
     }
 
@@ -1540,8 +1483,9 @@
       if (idx === -1) return;
       playClickSound();
 
+      const normalizedMode = normalizeTransportMode(newMode);
       const item = itineraries[idx];
-      item.Transport = newMode;
+      item.Transport = normalizedMode;
 
       const sameDaySorted = itineraries
         .filter(i => String(i.Day) === String(item.Day))
@@ -1553,7 +1497,7 @@
       if (prevItem) {
         const prevMeta = parseMetaFromNote(prevItem.Note).meta;
         if (prevMeta.lat && prevMeta.lon && meta.lat && meta.lon) {
-          meta.transit = estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, newMode);
+          meta.transit = estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, normalizedMode);
         }
       }
 
@@ -1570,7 +1514,7 @@
         Day: item.Day,
         Time: String(item.Time).slice(0, 5),
         Place: item.Place,
-        Transport: newMode,
+        Transport: normalizedMode,
         Note: packedNote,
         CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
       });
@@ -1622,7 +1566,7 @@
       const userNote = document.getElementById('itinNote').value.trim();
 
       if (!place) {
-        await openJournalModal({ message: '請輸入或搜尋景點、飯店或露營區名稱！', isPrompt: false, showCancel: false });
+        await openJournalModal({ message: '請輸入或搜尋地點名稱！', isPrompt: false, showCancel: false });
         return;
       }
       playClickSound();
@@ -1641,7 +1585,7 @@
       }
 
       const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
-      const transport = (existingItem && existingItem.Transport) ? existingItem.Transport : 'metro';
+      const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
 
       const metaObj = {};
       if (currentPlaceCoord) {
@@ -1714,7 +1658,7 @@
         const prevItem = filtered[idx - 1];
         const isSameDay = prevItem && String(prevItem.Day) === String(item.Day);
         const { cleanNote, meta } = parseMetaFromNote(item.Note);
-        const mode = item.Transport || 'metro';
+        const mode = normalizeTransportMode(item.Transport || 'transit');
 
         if (isSameDay) {
           const prevParsed = parseMetaFromNote(prevItem.Note);
@@ -1740,7 +1684,7 @@
             missingCoordHint = `
               <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-dashed border-[#D5C7B2]">
                 <span class="text-[11px] text-[#7D6855]">⚠️ 「${missingPlaceName}」尚未鎖定座標</span>
-                <button type="button" onclick="autoLocateItemCoord('${targetMissingId}')" class="text-[11px] bg-[#EFE6D5] text-[#9C623E] font-bold px-2 py-0.5 rounded-md underline">📍 定位計算通勤時間</button>
+                <button type="button" onclick="autoLocateItemCoord('${targetMissingId}')" class="text-[11px] bg-[#EFE6D5] text-[#9C623E] font-bold px-2 py-0.5 rounded-md underline">📍 定位計算距離與時間</button>
               </div>
             `;
           }
@@ -1750,19 +1694,18 @@
               <div class="absolute left-3.5 top-0 bottom-0 border-l-2 border-dashed border-[#C49A6C]"></div>
               <div class="bg-[#F3ECE0] border border-dashed border-[#C49A6C] rounded-2xl p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-[11px] font-bold text-[#6E5B4B]">🧭 景點間移動方式</span>
+                  <span class="text-[11px] font-bold text-[#6E5B4B]">🧭 交通方式</span>
                   <select onchange="changeLegTransport('${item.ItemID}', this.value)" class="bg-[#FFFDF9] border border-[#C49A6C] rounded-lg px-2 py-1 text-xs font-bold text-[#4B3D30]">
-                    <option value="metro" ${(mode === 'metro' || mode === 'transit') ? 'selected' : ''}>🚇 大眾運輸：捷運 / 地鐵</option>
-                    <option value="train" ${mode === 'train' ? 'selected' : ''}>🚄 大眾運輸：火車 / 高鐵</option>
-                    <option value="bus" ${mode === 'bus' ? 'selected' : ''}>🚌 大眾運輸：公車 / 巴士</option>
-                    <option value="walking" ${mode === 'walking' ? 'selected' : ''}>🚶 步行散步</option>
-                    <option value="driving" ${mode === 'driving' ? 'selected' : ''}>🚗 開車 / 計程車</option>
+                    <option value="transit" ${mode === 'transit' ? 'selected' : ''}>🚆 大眾運輸</option>
+                    <option value="driving" ${mode === 'driving' ? 'selected' : ''}>🚗 開車</option>
+                    <option value="motorcycle" ${mode === 'motorcycle' ? 'selected' : ''}>🛵 騎車</option>
+                    <option value="walking" ${mode === 'walking' ? 'selected' : ''}>🚶 步行</option>
                   </select>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-bold text-[#9C623E]">
-                    ${estText ? `⏱️ 預估通勤時間：${estText}` : '⏱️ 鎖定兩地座標後自動顯示時間'}
+                    ${estText ? `⏱️ 距離與時間：${estText}` : '⏱️ 鎖定兩地座標後自動計算距離與時間'}
                   </span>
                   <a href="${routeMapUrl}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#6B7B58] px-2.5 py-1 rounded-lg shadow-sm hover:bg-[#596848]">
                     🗺️ 兩點路線導航
@@ -2392,7 +2335,7 @@
             : `<span class="text-xs text-[#7D6855]">已結清</span>`);
 
         const repayInfo = (person.repaidOut > 0 || person.repaidIn > 0)
-          ? `<p class="text-[11px] text-[#6B7B58]">中途已還 $${Math.round(person.repaidOut).toLocaleString()} ／ 已收 $${Math.round(person.repaidIn).toLocaleString()}</p>`
+          ? `<p class="text-[11px] text-[#6B7B58]">已還 $${Math.round(person.repaidOut).toLocaleString()} ／ 已收 $${Math.round(person.repaidIn).toLocaleString()}</p>`
           : '';
 
         return `
