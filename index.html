@@ -566,10 +566,10 @@
     const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
-    // 填入已啟用 Maps JavaScript API 與 Places API 的 Google Maps API Key
     const GOOGLE_MAPS_API_KEY = '';
 
     let googleMapsReadyPromise = null;
+    let lastGoogleMapsStatus = '';
 
     function ensureGoogleMapsPlacesLoaded() {
       if (!GOOGLE_MAPS_API_KEY) return Promise.resolve(false);
@@ -964,6 +964,10 @@
         switchMainTab('itinerary');
       }
 
+      loadTripRangeLocal();
+      renderDayOptions();
+      renderAllViews();
+
       await initLiff();
       loadTripRangeLocal();
       renderDayOptions();
@@ -1270,13 +1274,20 @@
     }
 
     function searchGooglePlacesBySdk(queryText) {
+      lastGoogleMapsStatus = '';
       return new Promise(resolve => {
         try {
+          if (!window.google || !window.google.maps || !window.google.maps.places) {
+            lastGoogleMapsStatus = 'SCRIPT_NOT_READY';
+            resolve([]);
+            return;
+          }
           const dummyDiv = document.createElement('div');
           const service = new google.maps.places.PlacesService(dummyDiv);
           service.textSearch(
             { query: queryText, language: 'zh-TW' },
             (results, status) => {
+              lastGoogleMapsStatus = status || 'UNKNOWN_ERROR';
               if (status !== google.maps.places.PlacesServiceStatus.OK || !Array.isArray(results)) {
                 resolve([]);
                 return;
@@ -1295,26 +1306,26 @@
             }
           );
         } catch (e) {
+          lastGoogleMapsStatus = 'SDK_EXCEPTION';
           resolve([]);
         }
       });
     }
 
-    // 多來源地點搜尋（支援 Google Maps Places SDK + Nominatim + Photon）
     async function queryPlacesMultiSource(queryText) {
       const q = String(queryText || '').trim();
       if (!q) return [];
 
       const candidates = [];
 
-      // 1. 若有設定 Google Maps API Key，優先使用 Google Maps Places SDK
       const hasGoogle = await ensureGoogleMapsPlacesLoaded();
       if (hasGoogle) {
         const gPlaces = await searchGooglePlacesBySdk(q);
         candidates.push(...gPlaces);
+      } else if (GOOGLE_MAPS_API_KEY) {
+        lastGoogleMapsStatus = 'LOAD_FAILED';
       }
 
-      // 2. Nominatim 補充搜尋
       try {
         const nUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW`;
         const nRes = await fetch(nUrl);
@@ -1333,7 +1344,6 @@
         }
       } catch (e) {}
 
-      // 3. Photon 補充搜尋
       try {
         const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=zh`);
         if (pRes.ok) {
@@ -1367,6 +1377,13 @@
       return unique.slice(0, 6);
     }
 
+    function useRawPlaceNameDirectly() {
+      playClickSound();
+      currentPlaceCoord = null;
+      document.getElementById('selectedCoordBadge').style.display = 'none';
+      document.getElementById('placeSearchResults').style.display = 'none';
+    }
+
     async function searchMapPlaces() {
       const q = document.getElementById('itinPlace').value.trim();
       if (!q) return;
@@ -1375,11 +1392,30 @@
       box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">🔍 正在搜尋地點...</div>`;
 
       const places = await queryPlacesMultiSource(q);
+      const directGoogleSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+
       if (!places || places.length === 0) {
-        const fallbackHint = GOOGLE_MAPS_API_KEY
-          ? '查無此地標座標，仍可直接按「貼入旅遊行程表」儲存，並於卡片中開啟 Google 地圖搜尋。'
-          : '尚未填入 Google Maps API Key，開源地圖查不到此地標；仍可直接按「貼入旅遊行程表」儲存，並於卡片中開啟 Google 地圖查看。';
-        box.innerHTML = `<div class="p-2.5 text-xs text-[#7D6855]">${fallbackHint}</div>`;
+        let statusNote = '查無座標結果。';
+        if (!GOOGLE_MAPS_API_KEY) {
+          statusNote = '尚未填入 GOOGLE_MAPS_API_KEY，且開源地圖查無此地點。';
+        } else if (lastGoogleMapsStatus && lastGoogleMapsStatus !== 'ZERO_RESULTS') {
+          statusNote = `Google 地圖回傳狀態：${lastGoogleMapsStatus}（請檢查 API Key 權限、帳單與網域限制）。`;
+        }
+
+        box.innerHTML = `
+          <div class="p-3 space-y-2 text-xs text-[#6E5B4B]">
+            <p class="font-bold text-[#4B3D30]">⚠️ ${statusNote}</p>
+            <p class="text-[11px] text-[#7D6855]">不影響排程：你可直接保留名稱存入手札，或先開啟 Google 地圖確認。</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="useRawPlaceNameDirectly()" class="bg-[#9C623E] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">
+                ✍️ 直接用「${q.replace(/'/g, "\\'")}」排行程
+              </button>
+              <a href="${directGoogleSearchUrl}" target="_blank" class="bg-[#EBF0E6] text-[#6B7B58] border border-[#C5D1B8] px-2.5 py-1 rounded-lg text-[11px] font-bold">
+                🗺️ 在 Google 地圖搜尋
+              </a>
+            </div>
+          </div>
+        `;
         return;
       }
 
@@ -1455,7 +1491,6 @@
       return 'transit';
     }
 
-    // 精確估算景點間距離與通勤時間（支援：大眾運輸、開車、騎車、步行）
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const m = normalizeTransportMode(mode);
@@ -1602,7 +1637,7 @@
       document.getElementById('itinCancelEditBtn').style.display = 'none';
     }
 
-async function submitItinerary() {
+    async function submitItinerary() {
       const day = document.getElementById('itinDay').value;
       const time = document.getElementById('itinTime').value;
       const place = document.getElementById('itinPlace').value.trim();
@@ -1614,52 +1649,11 @@ async function submitItinerary() {
       }
       playClickSound();
 
-      // 只使用使用者明確從搜尋結果點選的座標；若未點選或查無精確地點，不自動抓其他相關景點座標
       const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
       const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
 
       const metaObj = {};
       if (currentPlaceCoord && Number.isFinite(currentPlaceCoord.lat) && Number.isFinite(currentPlaceCoord.lon)) {
-        metaObj.lat = currentPlaceCoord.lat;
-        metaObj.lon = currentPlaceCoord.lon;
-        if (currentPlaceCoord.address) metaObj.address = currentPlaceCoord.address;
-      }
-      const packedNote = Object.keys(metaObj).length > 0
-        ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
-        : userNote;
-
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-
-      if (editingItinId) {
-        const targetId = editingItinId;
-        const payload = {
-          ItemID: targetId, GroupID: currentGroupId, Day: day, Time: time,
-          Place: place, Transport: transport, Note: packedNote,
-          CreatedAt: (existingItem && existingItem.CreatedAt) || nowStr
-        };
-        const idx = itineraries.findIndex(i => i.ItemID === targetId);
-        if (idx !== -1) itineraries[idx] = { ...itineraries[idx], ...payload };
-        cancelEditItinerary();
-        renderItinerary();
-        await fsUpsertDoc('itineraries', targetId, payload);
-      } else {
-        const newId = 'IT_' + Date.now();
-        const payload = {
-          ItemID: newId, GroupID: currentGroupId, Day: day, Time: time,
-          Place: place, Transport: transport, Note: packedNote, CreatedAt: nowStr
-        };
-        itineraries.push(payload);
-        cancelEditItinerary();
-        renderItinerary();
-        await fsUpsertDoc('itineraries', newId, payload);
-      }
-    }
-
-      const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
-      const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
-
-      const metaObj = {};
-      if (currentPlaceCoord) {
         metaObj.lat = currentPlaceCoord.lat;
         metaObj.lon = currentPlaceCoord.lon;
         if (currentPlaceCoord.address) metaObj.address = currentPlaceCoord.address;
