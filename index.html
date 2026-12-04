@@ -27,7 +27,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* 修正手機 Safari / Chrome 原生 date 與 time 輸入框強制撐寬破版問題 */
     input[type="date"],
     input[type="time"],
     input[type="text"],
@@ -139,14 +138,14 @@
 
   <div id="loadingBanner" style="display: none;" class="max-w-lg mx-auto mt-4 px-4">
     <div class="bg-[#EFE6D5] border border-dashed border-[#C49A6C] text-[#6E5B4B] text-xs py-2 px-4 rounded-xl text-center">
-      ✒️ 正在同步札記內容...
+      ✒️ 正在同步 Firestore 札記內容...
     </div>
   </div>
 
   <main class="max-w-lg mx-auto px-4 mt-6">
 
     <!-- ==========================================
-         主分頁 1：旅遊行程（景點新增 / 天數增減 / 景點間中途交通計算 / 編輯刪除）
+         主分頁 1：旅遊行程
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
@@ -214,7 +213,7 @@
     </section>
 
     <!-- ==========================================
-         主分頁 2：旅遊帳本（個人帳本 + 共同帳本）
+         主分頁 2：旅遊帳本
     =========================================== -->
     <section id="tab-ledger" style="display: none;">
 
@@ -227,9 +226,7 @@
         </button>
       </div>
 
-      <!-- ------------------------------------------
-           子頁面 A：個人帳本
-      ------------------------------------------- -->
+      <!-- 子頁面 A：個人帳本 -->
       <div id="subtab-personal" style="display: block;" class="space-y-5">
         <div class="journal-card rounded-2xl p-5 space-y-4">
           <div class="washi-tape washi-tape-green"></div>
@@ -269,7 +266,6 @@
           </div>
         </div>
 
-        <!-- 新增 / 編輯個人花費表單 -->
         <div id="pExpCardBox" class="journal-card rounded-2xl p-4">
           <button onclick="toggleAccordion('pExpFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] gap-2">
             <span id="pExpFormTitle" class="text-left">✒️ 記錄一筆個人花費</span>
@@ -342,9 +338,7 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------
-           子頁面 B：共同帳本
-      ------------------------------------------- -->
+      <!-- 子頁面 B：共同帳本 -->
       <div id="subtab-shared" style="display: none;" class="space-y-5">
 
         <div class="flex gap-2">
@@ -356,7 +350,6 @@
           </button>
         </div>
 
-        <!-- [共同帳本視圖 1] 新增 / 編輯花費 + 帳目明細 -->
         <div id="sharedView-list" style="display: block;" class="space-y-5">
           <div id="expCardBox" class="journal-card rounded-2xl p-4">
             <div class="washi-tape"></div>
@@ -445,7 +438,6 @@
             </div>
           </div>
 
-          <!-- 共同帳目明細搜尋與排序 -->
           <div class="journal-card rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="font-bold text-base">📋 共同帳目明細</h2>
@@ -468,7 +460,6 @@
           <div id="expenseList" class="space-y-3"></div>
         </div>
 
-        <!-- [共同帳本視圖 2] 智慧結算與中途還款 -->
         <div id="sharedView-settle" style="display: none;" class="space-y-4">
           <div class="journal-card rounded-2xl p-5 text-center">
             <div class="washi-tape washi-tape-green"></div>
@@ -536,7 +527,7 @@
 
   </main>
 
-  <!-- 旅人手札自訂燈箱（標題固定顯示「旅人手札」，不顯示網址） -->
+  <!-- 旅人手札自訂燈箱 -->
   <div id="customModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
     <div class="journal-card rounded-2xl w-full max-w-sm p-5 space-y-4">
       <div class="washi-tape"></div>
@@ -555,10 +546,12 @@
 
   <script>
     // ========================================================
-    // 【重要設定區】已保留你的 LIFF ID 與 GAS 網頁應用程式網址
+    // 【重要設定區】LINE LIFF 與 Firebase Firestore 設定
     // ========================================================
     const LIFF_ID = '2012988888-9vryrOKH';
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwXfljZb-p8R328QJFkWjI96V-h0SYgZo0rxDa9j_b47bv4HCd6PQUX-p8oJVhSKe95Ag/exec';
+    const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
+    const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
+    const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
 
     let currentGroupId = 'LOCAL_DEMO_GROUP';
     let currentUser = { userId: 'U_DEMO_1', displayName: '我 (旅人)', pictureUrl: '' };
@@ -577,30 +570,80 @@
     let selectedDay = 'ALL';
     let splitMode = 'equal';
 
-    // 擴充 15 國常用旅遊貨幣預設匯率（皆會自動連線抓最新即時匯率覆蓋）
     let ratesToTWD = {
-      TWD: 1,
-      JPY: 0.21,
-      KRW: 0.023,
-      CNY: 4.48,
-      HKD: 4.15,
-      USD: 32.5,
-      EUR: 34.2,
-      GBP: 41.2,
-      THB: 0.94,
-      SGD: 24.1,
-      MYR: 7.3,
-      VND: 0.0013,
-      PHP: 0.56,
-      AUD: 21.2,
-      CAD: 23.4
+      TWD: 1, JPY: 0.21, KRW: 0.023, CNY: 4.48, HKD: 4.15,
+      USD: 32.5, EUR: 34.2, GBP: 41.2, THB: 0.94, SGD: 24.1,
+      MYR: 7.3, VND: 0.0013, PHP: 0.56, AUD: 21.2, CAD: 23.4
     };
 
     let currentPlaceCoord = null;
     let searchDebounceTimer = null;
     let modalResolver = null;
 
-    // 自訂「旅人手札」燈箱函式（取代原生 alert / confirm / prompt）
+    // ========================================================
+    // Firestore REST API 輔助函式
+    // ========================================================
+    function toFirestoreFields(obj) {
+      const fields = {};
+      Object.keys(obj).forEach(key => {
+        const val = obj[key];
+        if (val === null || val === undefined) {
+          fields[key] = { nullValue: null };
+        } else if (typeof val === 'number' && Number.isFinite(val)) {
+          if (Number.isInteger(val)) {
+            fields[key] = { integerValue: String(val) };
+          } else {
+            fields[key] = { doubleValue: val };
+          }
+        } else if (typeof val === 'boolean') {
+          fields[key] = { booleanValue: val };
+        } else {
+          fields[key] = { stringValue: String(val) };
+        }
+      });
+      return fields;
+    }
+
+    function fromFirestoreDoc(doc) {
+      const result = { _docId: doc.name.split('/').pop() };
+      const fields = doc.fields || {};
+      Object.keys(fields).forEach(key => {
+        const f = fields[key];
+        if ('stringValue' in f) result[key] = f.stringValue;
+        else if ('integerValue' in f) result[key] = Number(f.integerValue);
+        else if ('doubleValue' in f) result[key] = Number(f.doubleValue);
+        else if ('booleanValue' in f) result[key] = f.booleanValue;
+        else if ('nullValue' in f) result[key] = null;
+      });
+      return result;
+    }
+
+    async function fsListDocs(collectionName) {
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Firestore 讀取 ${collectionName} 失敗 (${res.status})`);
+      const data = await res.json();
+      return (data.documents || []).map(fromFirestoreDoc);
+    }
+
+    async function fsUpsertDoc(collectionName, docId, payload) {
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: toFirestoreFields(payload) })
+      });
+      if (!res.ok) throw new Error(`Firestore 寫入 ${collectionName}/${docId} 失敗 (${res.status})`);
+      return await res.json();
+    }
+
+    async function fsDeleteDoc(collectionName, docId) {
+      if (!docId) return;
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
+      await fetch(url, { method: 'DELETE' });
+    }
+
+    // 自訂「旅人手札」燈箱
     function openJournalModal({ message, isPrompt = false, defaultValue = '', showCancel = true }) {
       return new Promise(resolve => {
         modalResolver = resolve;
@@ -682,12 +725,6 @@
       const urlParams = new URLSearchParams(window.location.search);
       const queryGroupId = urlParams.get('groupId');
 
-      if (LIFF_ID === '請貼上你的_LIFF_ID') {
-        currentGroupId = queryGroupId || 'LOCAL_DEMO_GROUP';
-        members = [currentUser];
-        renderMemberSelectors();
-        return;
-      }
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
@@ -706,36 +743,34 @@
         const context = liff.getContext();
         if (context && context.groupId) {
           currentGroupId = context.groupId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札';
+          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札（Firestore）';
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結多人聊天室手札';
+          document.getElementById('groupStatusText').innerText = '✅ 已連結多人聊天室手札（Firestore）';
         } else if (queryGroupId) {
           currentGroupId = queryGroupId;
-          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札';
+          document.getElementById('groupStatusText').innerText = '✅ 已連結群組共同手札（Firestore）';
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
           document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組開啟可多人同步）';
         }
 
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'syncMember', groupId: currentGroupId,
-              userId: currentUser.userId, displayName: currentUser.displayName, pictureUrl: currentUser.pictureUrl
-            })
-          });
-        }
+        const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
+          GroupID: currentGroupId,
+          UserID: currentUser.userId,
+          DisplayName: currentUser.displayName,
+          PictureUrl: currentUser.pictureUrl,
+          UpdatedAt: now
+        });
       } catch (err) {
         document.getElementById('groupStatusText').innerText = '⚠️ 單機手札模式';
       }
     }
 
     async function fetchExchangeRates() {
-      if (GAS_URL === '請貼上你的_GAS_網址') return;
       try {
-        const res = await fetch(`${GAS_URL}?action=getRates`);
+        const res = await fetch('https://open.er-api.com/v6/latest/TWD');
         const data = await res.json();
         if (data && data.rates) {
           Object.keys(ratesToTWD).forEach(curr => {
@@ -749,36 +784,44 @@
     }
 
     async function loadAllData() {
-      if (GAS_URL === '請貼上你的_GAS_網址') {
-        renderAllViews();
-        return;
-      }
       document.getElementById('loadingBanner').style.display = 'block';
       try {
-        const url = `${GAS_URL}?action=getData&groupId=${encodeURIComponent(currentGroupId)}&userId=${encodeURIComponent(currentUser.userId)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.status === 'success') {
-          const map = new Map();
-          map.set(currentUser.userId, { UserID: currentUser.userId, DisplayName: currentUser.displayName });
-          (data.members || []).forEach(m => { if (m.UserID) map.set(m.UserID, m); });
-          members = Array.from(map.values());
-          itineraries = data.itinerary || [];
-          expenses = data.expenses || [];
-          repayments = data.repayments || [];
-          personalExpenses = data.personalExpenses || [];
-          personalBudgetTWD = Number(data.budgetTWD) || 0;
+        const [allTrips, allItin, allExp, allRepay, allPExp, allBudgets] = await Promise.all([
+          fsListDocs('trips'),
+          fsListDocs('itineraries'),
+          fsListDocs('expenses'),
+          fsListDocs('repayments'),
+          fsListDocs('personalExpenses'),
+          fsListDocs('budgets')
+        ]);
 
-          maxTripDays = 1;
-          itineraries.forEach(item => {
-            const d = Number(item.Day) || 1;
-            if (d > maxTripDays) maxTripDays = d;
-          });
-          renderDayOptions();
-          renderAllViews();
-        }
+        const groupMembers = allTrips.filter(m => String(m.GroupID) === String(currentGroupId));
+        const map = new Map();
+        map.set(currentUser.userId, { UserID: currentUser.userId, DisplayName: currentUser.displayName });
+        groupMembers.forEach(m => { if (m.UserID) map.set(m.UserID, m); });
+        members = Array.from(map.values());
+
+        itineraries = allItin.filter(i => String(i.GroupID) === String(currentGroupId));
+        expenses = allExp.filter(e => String(e.GroupID) === String(currentGroupId));
+        repayments = allRepay.filter(r => String(r.GroupID) === String(currentGroupId));
+        personalExpenses = allPExp.filter(p => String(p.GroupID) === String(currentGroupId) && String(p.UserID) === String(currentUser.userId));
+
+        const userBudget = allBudgets.find(b => String(b.GroupID) === String(currentGroupId) && String(b.UserID) === String(currentUser.userId));
+        personalBudgetTWD = userBudget ? Number(userBudget.BudgetTWD) || 0 : 0;
+
+        maxTripDays = 1;
+        itineraries.forEach(item => {
+          const d = Number(item.Day) || 1;
+          if (d > maxTripDays) maxTripDays = d;
+        });
+        renderDayOptions();
+        renderAllViews();
       } catch (e) {
-        await openJournalModal({ message: '讀取資料失敗，請檢查 GAS 網址設定', isPrompt: false, showCancel: false });
+        await openJournalModal({
+          message: '讀取 Firestore 資料失敗，請確認 Firestore 資料庫已建立且規則已發布。',
+          isPrompt: false,
+          showCancel: false
+        });
       } finally {
         document.getElementById('loadingBanner').style.display = 'none';
       }
@@ -862,7 +905,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅遊行程（景點新增 / 天數增減 / 景點間中途交通選擇與時間計算）
+    // 分頁 1：旅遊行程
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -913,12 +956,7 @@
       try {
         const itemsToDelete = itineraries.filter(item => Number(item.Day) === dayNum);
         for (const item of itemsToDelete) {
-          if (GAS_URL !== '請貼上你的_GAS_網址') {
-            await fetch(GAS_URL, {
-              method: 'POST',
-              body: JSON.stringify({ action: 'deleteItinerary', id: item.ItemID })
-            });
-          }
+          await fsDeleteDoc('itineraries', item.ItemID || item._docId);
         }
 
         const updatedItineraries = itineraries
@@ -928,23 +966,18 @@
             return d > dayNum ? { ...item, Day: String(d - 1) } : item;
           });
 
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          for (const item of updatedItineraries) {
-            if (Number(item.Day) >= dayNum) {
-              const timeStr = String(item.Time).slice(0, 5);
-              await fetch(GAS_URL, {
-                method: 'POST',
-                body: JSON.stringify({
-                  action: 'updateItinerary',
-                  id: item.ItemID,
-                  day: item.Day,
-                  time: timeStr,
-                  place: item.Place,
-                  transport: item.Transport || 'metro',
-                  note: item.Note || ''
-                })
-              });
-            }
+        for (const item of updatedItineraries) {
+          if (Number(item.Day) >= dayNum) {
+            await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
+              ItemID: item.ItemID,
+              GroupID: currentGroupId,
+              Day: item.Day,
+              Time: String(item.Time).slice(0, 5),
+              Place: item.Place,
+              Transport: item.Transport || 'metro',
+              Note: item.Note || '',
+              CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+            });
           }
         }
 
@@ -1034,16 +1067,16 @@
         item.Note = packedNote;
         renderItinerary();
 
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'updateItinerary', id: item.ItemID, day: item.Day,
-              time: String(item.Time).slice(0, 5), place: item.Place,
-              transport: item.Transport || 'metro', note: packedNote
-            })
-          });
-        }
+        await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
+          ItemID: item.ItemID,
+          GroupID: currentGroupId,
+          Day: item.Day,
+          Time: String(item.Time).slice(0, 5),
+          Place: item.Place,
+          Transport: item.Transport || 'metro',
+          Note: packedNote,
+          CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        });
       } catch (e) {
         await openJournalModal({ message: '地圖連線失敗，請稍後再試', isPrompt: false, showCancel: false });
       }
@@ -1064,22 +1097,8 @@
       const roadFactor = (mode === 'walking') ? 1.2 : (mode === 'train' ? 1.15 : 1.3);
       const distKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon) * roadFactor;
 
-      const speedMap = {
-        walking: 4.5,
-        bus: 18,
-        metro: 28,
-        transit: 28,
-        train: 55,
-        driving: 35
-      };
-      const waitOverheadMap = {
-        walking: 0,
-        bus: 8,
-        metro: 6,
-        transit: 6,
-        train: 10,
-        driving: 2
-      };
+      const speedMap = { walking: 4.5, bus: 18, metro: 28, transit: 28, train: 55, driving: 35 };
+      const waitOverheadMap = { walking: 0, bus: 8, metro: 6, transit: 6, train: 10, driving: 2 };
 
       const speed = speedMap[mode] || 28;
       const overhead = waitOverheadMap[mode] !== undefined ? waitOverheadMap[mode] : 5;
@@ -1135,20 +1154,16 @@
 
       renderItinerary();
 
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'updateItinerary',
-            id: item.ItemID,
-            day: item.Day,
-            time: String(item.Time).slice(0, 5),
-            place: item.Place,
-            transport: newMode,
-            note: packedNote
-          })
-        });
-      }
+      await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
+        ItemID: item.ItemID,
+        GroupID: currentGroupId,
+        Day: item.Day,
+        Time: String(item.Time).slice(0, 5),
+        Place: item.Place,
+        Transport: newMode,
+        Note: packedNote,
+        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+      });
     }
 
     function startEditItinerary(id) {
@@ -1224,37 +1239,30 @@
         ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
         : userNote;
 
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
       if (editingItinId) {
         const targetId = editingItinId;
+        const payload = {
+          ItemID: targetId, GroupID: currentGroupId, Day: day, Time: time,
+          Place: place, Transport: transport, Note: packedNote,
+          CreatedAt: (existingItem && existingItem.CreatedAt) || nowStr
+        };
         const idx = itineraries.findIndex(i => i.ItemID === targetId);
-        if (idx !== -1) {
-          itineraries[idx] = { ...itineraries[idx], Day: day, Time: time, Place: place, Transport: transport, Note: packedNote };
-        }
+        if (idx !== -1) itineraries[idx] = { ...itineraries[idx], ...payload };
         cancelEditItinerary();
         renderItinerary();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'updateItinerary', id: targetId, day, time, place, transport, note: packedNote })
-          });
-          loadAllData();
-        }
+        await fsUpsertDoc('itineraries', targetId, payload);
       } else {
-        itineraries.push({
-          ItemID: 'IT_' + Date.now(), GroupID: currentGroupId,
-          Day: day, Time: time, Place: place, Transport: transport, Note: packedNote
-        });
+        const newId = 'IT_' + Date.now();
+        const payload = {
+          ItemID: newId, GroupID: currentGroupId, Day: day, Time: time,
+          Place: place, Transport: transport, Note: packedNote, CreatedAt: nowStr
+        };
+        itineraries.push(payload);
         cancelEditItinerary();
         renderItinerary();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'addItinerary', groupId: currentGroupId, day, time, place, transport, note: packedNote })
-          });
-          loadAllData();
-        }
+        await fsUpsertDoc('itineraries', newId, payload);
       }
     }
 
@@ -1264,9 +1272,7 @@
       if (editingItinId === id) cancelEditItinerary();
       itineraries = itineraries.filter(item => item.ItemID !== id);
       renderItinerary();
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteItinerary', id }) });
-      }
+      await fsDeleteDoc('itineraries', id);
     }
 
     function renderItinerary() {
@@ -1385,7 +1391,7 @@
     }
 
     // ========================================================
-    // 分頁 2A：個人帳本（新增 / 編輯 / 刪除 / 自訂燈箱設定預算）
+    // 分頁 2A：個人帳本
     // ========================================================
     function updatePersonalTwdPreview() {
       const amt = parseFloat(document.getElementById('pExpAmount').value) || 0;
@@ -1410,14 +1416,14 @@
       personalBudgetTWD = Math.round(val);
       renderPersonalDashboard();
 
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'saveBudget', groupId: currentGroupId, userId: currentUser.userId, budgetTWD: personalBudgetTWD
-          })
-        });
-      }
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      await fsUpsertDoc('budgets', `${currentGroupId}_${currentUser.userId}`, {
+        BudgetKey: `${currentGroupId}_${currentUser.userId}`,
+        GroupID: currentGroupId,
+        UserID: currentUser.userId,
+        BudgetTWD: personalBudgetTWD,
+        UpdatedAt: nowStr
+      });
     }
 
     function startEditPersonalExpense(id) {
@@ -1467,48 +1473,34 @@
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
 
       if (editingPExpId) {
         const targetId = editingPExpId;
-        const idx = personalExpenses.findIndex(p => p.PExpID === targetId);
-        if (idx !== -1) {
-          personalExpenses[idx] = {
-            ...personalExpenses[idx], ConsumeDate: consumeDate, Title: title, Currency: currency,
-            OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount, Note: note
-          };
-        }
-        cancelEditPersonalExpense();
-        renderPersonalDashboard();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'updatePersonalExpense', id: targetId, consumeDate, title, currency,
-              originalAmount, exchangeRate, twdAmount, note
-            })
-          });
-          loadAllData();
-        }
-      } else {
-        personalExpenses.unshift({
-          PExpID: 'PE_' + Date.now(), GroupID: currentGroupId, UserID: currentUser.userId,
+        const existing = personalExpenses.find(p => p.PExpID === targetId);
+        const payload = {
+          PExpID: targetId, GroupID: currentGroupId, UserID: currentUser.userId,
           ConsumeDate: consumeDate, Title: title, Currency: currency,
-          OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount, Note: note
-        });
+          OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
+          Note: note, CreatedAt: (existing && existing.CreatedAt) || nowStr
+        };
+        const idx = personalExpenses.findIndex(p => p.PExpID === targetId);
+        if (idx !== -1) personalExpenses[idx] = { ...personalExpenses[idx], ...payload };
         cancelEditPersonalExpense();
         renderPersonalDashboard();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'addPersonalExpense', groupId: currentGroupId, userId: currentUser.userId,
-              consumeDate, title, currency, originalAmount, exchangeRate, twdAmount, note
-            })
-          });
-          loadAllData();
-        }
+        await fsUpsertDoc('personalExpenses', targetId, payload);
+      } else {
+        const newId = 'PE_' + Date.now();
+        const payload = {
+          PExpID: newId, GroupID: currentGroupId, UserID: currentUser.userId,
+          ConsumeDate: consumeDate, Title: title, Currency: currency,
+          OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
+          Note: note, CreatedAt: nowStr
+        };
+        personalExpenses.unshift(payload);
+        cancelEditPersonalExpense();
+        renderPersonalDashboard();
+        await fsUpsertDoc('personalExpenses', newId, payload);
       }
     }
 
@@ -1518,9 +1510,7 @@
       if (editingPExpId === id) cancelEditPersonalExpense();
       personalExpenses = personalExpenses.filter(p => p.PExpID !== id);
       renderPersonalDashboard();
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'deletePersonalExpense', id }) });
-      }
+      await fsDeleteDoc('personalExpenses', id);
     }
 
     function renderPersonalDashboard() {
@@ -1529,7 +1519,7 @@
       let sharedTotal = 0;
       expenses.forEach(exp => {
         let splits = [];
-        try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : exp.SplitsJSON; } catch (e) {}
+        try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
         splits.forEach(s => {
           if (s.userId === currentUser.userId) sharedTotal += Number(s.twdShare) || 0;
         });
@@ -1593,7 +1583,7 @@
     }
 
     // ========================================================
-    // 分頁 2B：共同帳本（新增 / 編輯 / 刪除 + 智慧結算 + 自訂燈箱新增旅人）
+    // 分頁 2B：共同帳本
     // ========================================================
     function renderMemberSelectors() {
       const optionsHtml = members.map(m =>
@@ -1634,14 +1624,18 @@
       });
       if (!name || !name.trim()) return;
       const newId = 'MANUAL_' + Date.now();
-      members.push({ UserID: newId, DisplayName: name.trim() });
+      const cleanName = name.trim();
+      members.push({ UserID: newId, DisplayName: cleanName });
       renderMemberSelectors();
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'syncMember', groupId: currentGroupId, userId: newId, displayName: name.trim(), pictureUrl: '' })
-        });
-      }
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
+        GroupID: currentGroupId,
+        UserID: newId,
+        DisplayName: cleanName,
+        PictureUrl: '',
+        UpdatedAt: nowStr
+      });
     }
 
     function setSplitMode(mode) {
@@ -1701,7 +1695,7 @@
       document.getElementById('expNote').value = item.Note || '';
 
       let splits = [];
-      try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : item.SplitsJSON; } catch (e) {}
+      try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
       setSplitMode('custom');
       document.querySelectorAll('.split-check').forEach(c => {
         const found = splits.find(s => s.userId === c.value);
@@ -1775,51 +1769,33 @@
 
       if (editingExpId) {
         const targetId = editingExpId;
-        const idx = expenses.findIndex(e => e.ExpenseID === targetId);
-        if (idx !== -1) {
-          expenses[idx] = {
-            ...expenses[idx], ConsumeDate: consumeDate, Title: title, Currency: currency,
-            OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
-            PayerID: payerId, PayerName: payerName, SplitsJSON: JSON.stringify(splits), Note: note, UpdatedAt: nowStr
-          };
-        }
-        cancelEditExpense();
-        renderExpenses();
-        renderSettlement();
-        renderPersonalDashboard();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'updateExpense', id: targetId, consumeDate, title, currency,
-              originalAmount, exchangeRate, twdAmount, payerId, payerName, splits, note
-            })
-          });
-          loadAllData();
-        }
-      } else {
-        expenses.unshift({
-          ExpenseID: 'EX_' + Date.now(), GroupID: currentGroupId, ConsumeDate: consumeDate,
+        const payload = {
+          ExpenseID: targetId, GroupID: currentGroupId, ConsumeDate: consumeDate,
           Title: title, Currency: currency, OriginalAmount: originalAmount, ExchangeRate: exchangeRate,
           TWDAmount: twdAmount, PayerID: payerId, PayerName: payerName,
           SplitsJSON: JSON.stringify(splits), Note: note, UpdatedAt: nowStr
-        });
+        };
+        const idx = expenses.findIndex(e => e.ExpenseID === targetId);
+        if (idx !== -1) expenses[idx] = { ...expenses[idx], ...payload };
         cancelEditExpense();
         renderExpenses();
         renderSettlement();
         renderPersonalDashboard();
-
-        if (GAS_URL !== '請貼上你的_GAS_網址') {
-          await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'addExpense', groupId: currentGroupId, consumeDate, title, currency,
-              originalAmount, exchangeRate, twdAmount, payerId, payerName, splits, note
-            })
-          });
-          loadAllData();
-        }
+        await fsUpsertDoc('expenses', targetId, payload);
+      } else {
+        const newId = 'EX_' + Date.now();
+        const payload = {
+          ExpenseID: newId, GroupID: currentGroupId, ConsumeDate: consumeDate,
+          Title: title, Currency: currency, OriginalAmount: originalAmount, ExchangeRate: exchangeRate,
+          TWDAmount: twdAmount, PayerID: payerId, PayerName: payerName,
+          SplitsJSON: JSON.stringify(splits), Note: note, UpdatedAt: nowStr
+        };
+        expenses.unshift(payload);
+        cancelEditExpense();
+        renderExpenses();
+        renderSettlement();
+        renderPersonalDashboard();
+        await fsUpsertDoc('expenses', newId, payload);
       }
     }
 
@@ -1831,9 +1807,7 @@
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteExpense', id }) });
-      }
+      await fsDeleteDoc('expenses', id);
     }
 
     function renderExpenses() {
@@ -1852,8 +1826,8 @@
       list.sort((a, b) => {
         if (sortBy === 'consume_desc') return String(b.ConsumeDate).localeCompare(String(a.ConsumeDate));
         if (sortBy === 'consume_asc') return String(a.ConsumeDate).localeCompare(String(b.ConsumeDate));
-        if (sortBy === 'updated_desc') return String(b.UpdatedAt).localeCompare(String(a.UpdatedAt));
-        if (sortBy === 'updated_asc') return String(a.UpdatedAt).localeCompare(String(b.UpdatedAt));
+        if (sortBy === 'updated_desc') return String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || ''));
+        if (sortBy === 'updated_asc') return String(a.UpdatedAt || '').localeCompare(String(b.UpdatedAt || ''));
         return 0;
       });
 
@@ -1867,7 +1841,7 @@
 
       container.innerHTML = list.map(item => {
         let splits = [];
-        try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : item.SplitsJSON; } catch (e) {}
+        try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
         const splitNames = splits.map(s => `${s.name}(${item.Currency} ${s.originalShare})`).join('、');
 
         return `
@@ -1888,7 +1862,7 @@
             <p class="text-xs text-[#6E5B4B] mt-2 pt-2 sketch-divider break-words">分擔：${splitNames}</p>
             ${item.Note ? `<p class="text-xs text-[#7D6855] mt-1 break-words">備註：${item.Note}</p>` : ''}
             <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-[#F4ECE1] text-[11px] text-[#A89882]">
-              <span>編輯時間：${String(item.UpdatedAt).slice(0, 16)}</span>
+              <span>編輯時間：${String(item.UpdatedAt || '').slice(0, 16)}</span>
               <div class="flex gap-2 shrink-0">
                 <button onclick="startEditExpense('${item.ExpenseID}')" class="bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-0.5 rounded font-bold">✏️ 編輯</button>
                 <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#F9F4EB] text-[#A89882] px-2.5 py-0.5 rounded hover:text-red-600">✕ 刪除</button>
@@ -1899,7 +1873,6 @@
       }).join('');
     }
 
-    // 智慧結算與中途還款
     async function submitRepayment() {
       const fromId = document.getElementById('repayFrom').value;
       const toId = document.getElementById('repayTo').value;
@@ -1920,25 +1893,19 @@
       const toName = (members.find(m => m.UserID === toId) || {}).DisplayName || '未知';
 
       playClickSound();
-      repayments.unshift({
-        RepayID: 'RP_' + Date.now(), GroupID: currentGroupId, RepayDate: repayDate,
-        FromID: fromId, FromName: fromName, ToID: toId, ToName: toName, TWDAmount: twdAmount, Note: note
-      });
+      const newId = 'RP_' + Date.now();
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const payload = {
+        RepayID: newId, GroupID: currentGroupId, RepayDate: repayDate,
+        FromID: fromId, FromName: fromName, ToID: toId, ToName: toName,
+        TWDAmount: twdAmount, Note: note, CreatedAt: nowStr
+      };
 
+      repayments.unshift(payload);
       document.getElementById('repayAmount').value = '';
       document.getElementById('repayNote').value = '';
       renderSettlement();
-
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'addRepayment', groupId: currentGroupId, repayDate,
-            fromId, fromName, toId, toName, twdAmount, note
-          })
-        });
-        loadAllData();
-      }
+      await fsUpsertDoc('repayments', newId, payload);
     }
 
     async function deleteRepayment(id) {
@@ -1946,9 +1913,7 @@
       if (!ok) return;
       repayments = repayments.filter(r => r.RepayID !== id);
       renderSettlement();
-      if (GAS_URL !== '請貼上你的_GAS_網址') {
-        await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteRepayment', id }) });
-      }
+      await fsDeleteDoc('repayments', id);
     }
 
     function renderSettlement() {
@@ -1967,7 +1932,7 @@
         ledger[exp.PayerID].paid += twd;
 
         let splits = [];
-        try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : exp.SplitsJSON; } catch (e) {}
+        try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
         splits.forEach(s => {
           if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: s.name, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
           ledger[s.userId].owed += Number(s.twdShare) || 0;
