@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
@@ -11,6 +11,12 @@
 
     * {
       font-family: 'Kaisei Decol', serif !important;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
     }
 
     body {
@@ -19,6 +25,18 @@
       background-size: 18px 18px;
       color: #4B3D30;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 修正手機 Safari / Chrome 原生 date 與 time 輸入框強制撐寬破版問題 */
+    input[type="date"],
+    input[type="time"],
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      max-width: 100%;
+      min-width: 0;
+      -webkit-appearance: none;
     }
 
     .journal-card {
@@ -88,22 +106,22 @@
     </svg>
 
     <div class="max-w-lg mx-auto relative z-10">
-      <div class="flex items-center justify-between">
-        <div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <svg class="w-7 h-7 text-[#9C623E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-7 h-7 text-[#9C623E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               <path d="M8 7h8M8 11h6"/>
             </svg>
-            <h1 class="text-2xl font-bold tracking-wider text-[#4B3D30]">旅人手札</h1>
+            <h1 class="text-2xl font-bold tracking-wider text-[#4B3D30] truncate">旅人手札</h1>
           </div>
-          <p id="groupStatusText" class="text-xs text-[#7D6855] mt-1">正在翻開手札連線中...</p>
+          <p id="groupStatusText" class="text-xs text-[#7D6855] mt-1 truncate">正在翻開手札連線中...</p>
         </div>
 
-        <div class="flex items-center gap-2 bg-[#FFFDF9] border border-[#D5C7B2] px-3 py-1.5 rounded-full shadow-sm">
-          <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C]" alt="avatar">
-          <span id="userName" class="text-xs font-bold text-[#5C4938]">旅人</span>
+        <div class="flex items-center gap-2 bg-[#FFFDF9] border border-[#D5C7B2] px-3 py-1.5 rounded-full shadow-sm shrink-0 max-w-[42%]">
+          <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
+          <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
         </div>
       </div>
 
@@ -128,64 +146,57 @@
   <main class="max-w-lg mx-auto px-4 mt-6">
 
     <!-- ==========================================
-         主分頁 1：旅遊行程（無上限天數 / 地圖搜尋 / 通勤時間 / 編輯刪除）
+         主分頁 1：旅遊行程（景點新增 / 景點間中途交通計算 / 編輯刪除）
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
       <div id="itinCardBox" class="journal-card rounded-2xl p-4 mb-6">
         <div class="washi-tape"></div>
-        <button onclick="toggleAccordion('itinFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] pt-1">
-          <span id="itinFormTitle" class="flex items-center gap-1.5">✒️ 寫入新的旅遊行程與路線</span>
-          <span id="itinFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md">展開 ▼</span>
+        <button onclick="toggleAccordion('itinFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] pt-1 gap-2">
+          <span id="itinFormTitle" class="flex items-center gap-1.5 text-left text-sm sm:text-base">✒️ 寫入新的旅遊景點與時間</span>
+          <span id="itinFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
         </button>
 
         <div id="itinFormBody" style="display: none;" class="mt-4 space-y-3 pt-3 sketch-divider">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
+          <!-- 手機版單欄上下排列，避免時間格子溢出螢幕 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="min-w-0">
               <label class="block text-xs text-[#6E5B4B] mb-1">行程天數</label>
               <div class="flex gap-1.5">
-                <select id="itinDay" onchange="recalcTransitPreview()" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm font-medium"></select>
-                <button type="button" onclick="addNewTripDay()" class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] font-bold px-2.5 rounded-xl text-xs whitespace-nowrap hover:bg-[#E5D9C5]">+ 天</button>
+                <select id="itinDay" class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm font-medium"></select>
+                <button type="button" onclick="addNewTripDay()" class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] font-bold px-3 rounded-xl text-xs whitespace-nowrap shrink-0 hover:bg-[#E5D9C5]">+ 天</button>
               </div>
             </div>
-            <div>
-              <label class="block text-xs text-[#6E5B4B] mb-1">預計時間</label>
-              <input type="time" id="itinTime" value="09:00" onchange="recalcTransitPreview()" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+            <div class="min-w-0">
+              <label class="block text-xs text-[#6E5B4B] mb-1">抵達 / 預計時間</label>
+              <input type="time" id="itinTime" value="09:00" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm block">
             </div>
           </div>
 
-          <div class="relative">
-            <label class="block text-xs text-[#6E5B4B] mb-1">搜尋地圖景點 / 餐廳 / 車站</label>
+          <div class="relative min-w-0">
+            <label class="block text-xs text-[#6E5B4B] mb-1">搜尋地圖景點 / 餐廳 / 車站（建議點選清單鎖定座標以計算通勤時間）</label>
             <div class="flex gap-1.5">
-              <input type="text" id="itinPlace" oninput="handlePlaceInput()" placeholder="輸入關鍵字搜尋地圖（例如：清水寺、東京鐵塔）" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
-              <button type="button" onclick="searchMapPlaces()" class="bg-[#6B7B58] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap hover:bg-[#596848]">🔍 搜尋</button>
+              <input type="text" id="itinPlace" oninput="handlePlaceInput()" placeholder="例如：清水寺、上海外灘、東京鐵塔" class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+              <button type="button" onclick="searchMapPlaces()" class="bg-[#6B7B58] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#596848]">🔍 搜尋</button>
             </div>
             <div id="placeSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#C49A6C] rounded-xl shadow-lg max-h-44 overflow-y-auto divide-y divide-[#EFE6D5]"></div>
             <p id="selectedCoordBadge" style="display: none;" class="text-[11px] text-[#6B7B58] mt-1 font-medium">📍 已鎖定地圖座標</p>
           </div>
 
-          <div>
-            <label class="block text-xs text-[#6E5B4B] mb-1">前往交通方式</label>
-            <select id="itinTransport" onchange="recalcTransitPreview()" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
-              <option value="transit">🚆 大眾運輸（電車 / 地鐵 / 公車）</option>
-              <option value="walking">🚶 步行散步</option>
-              <option value="driving">🚗 開車 / 計程車 / 包車</option>
-            </select>
-            <div id="transitEstimateBox" style="display: none;" class="mt-2 bg-[#F3ECE0] border border-dashed border-[#C49A6C] rounded-xl px-3 py-2 text-xs text-[#5C4938] flex items-center justify-between">
-              <span id="transitEstimateText">⏱️ 預估通勤時間計算中...</span>
-            </div>
+          <div class="min-w-0">
+            <label class="block text-xs text-[#6E5B4B] mb-1">手札筆記備註</label>
+            <textarea id="itinNote" rows="2" placeholder="記錄預約代號、門票資訊、想吃的美食或心情隨筆..." class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm"></textarea>
           </div>
 
-          <div>
-            <label class="block text-xs text-[#6E5B4B] mb-1">手札筆記備註</label>
-            <textarea id="itinNote" rows="2" placeholder="記錄預約代號、門票資訊、想吃的美食或心情隨筆..." class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm"></textarea>
-          </div>
+          <p class="text-[11px] text-[#7D6855] bg-[#F9F4EB] px-3 py-2 rounded-xl border border-dashed border-[#D5C7B2]">
+            💡 新增兩個以上景點後，系統會在<strong>景點與景點之間</strong>自動顯示交通選項（捷運、火車、巴士、步行、開車）並計算預估通勤時間。
+          </p>
 
           <div class="flex gap-2">
             <button id="itinSubmitBtn" onclick="submitItinerary()" class="flex-1 bg-[#9C623E] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#855131] transition">
               📌 貼入旅遊行程表
             </button>
-            <button id="itinCancelEditBtn" style="display: none;" onclick="cancelEditItinerary()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl">
+            <button id="itinCancelEditBtn" style="display: none;" onclick="cancelEditItinerary()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl shrink-0">
               取消
             </button>
           </div>
@@ -197,7 +208,7 @@
         <button onclick="addNewTripDay()" class="text-xs text-[#9C623E] font-bold underline">+ 新增天數 (Day <span id="nextDayNumLabel">2</span>)</button>
       </div>
       <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
-      <div id="itineraryList" class="space-y-4"></div>
+      <div id="itineraryList" class="space-y-3"></div>
     </section>
 
     <!-- ==========================================
@@ -220,25 +231,25 @@
       <div id="subtab-personal" style="display: block;" class="space-y-5">
         <div class="journal-card rounded-2xl p-5 space-y-4">
           <div class="washi-tape washi-tape-green"></div>
-          <div class="flex items-center justify-between pt-1">
-            <div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="min-w-0">
               <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程個人預算表</h2>
               <p class="text-[11px] text-[#7D6855]">僅自己可見 · 自動加總共同分擔花費</p>
             </div>
-            <button onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold hover:bg-[#E5D9C5]">
+            <button onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
               ✏️ 設定預算
             </button>
           </div>
 
           <div>
-            <div class="flex justify-between text-xs mb-1.5">
+            <div class="flex flex-wrap justify-between gap-1 text-xs mb-1.5">
               <span class="text-[#6E5B4B]">個人目前總花費：<strong class="text-[#4B3D30]">NT$ <span id="pGrandTotal">0</span></strong></span>
               <span class="text-[#6E5B4B]">總預算：<strong class="text-[#9C623E]">NT$ <span id="pBudgetDisplay">0</span></strong></span>
             </div>
             <div class="w-full bg-[#EFE6D5] h-3.5 rounded-full overflow-hidden border border-[#D5C7B2]">
               <div id="pBudgetBar" class="bg-[#6B7B58] h-full transition-all duration-500" style="width: 0%;"></div>
             </div>
-            <div class="flex justify-between items-center mt-2">
+            <div class="flex flex-wrap justify-between items-center gap-1 mt-2">
               <span id="pBudgetPercent" class="text-xs text-[#7D6855]">尚未設定預算</span>
               <span id="pBudgetGap" class="text-xs font-bold text-[#6B7B58]">預算落差：NT$ 0</span>
             </div>
@@ -256,59 +267,67 @@
           </div>
         </div>
 
-        <!-- 新增 / 編輯個人花費表單 -->
+        <!-- 新增 / 編輯個人花費表單（手機單欄排列，防止日期與項目重疊） -->
         <div id="pExpCardBox" class="journal-card rounded-2xl p-4">
-          <button onclick="toggleAccordion('pExpFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E]">
-            <span id="pExpFormTitle">✒️ 記錄一筆個人花費</span>
-            <span id="pExpFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md">收合 ▲</span>
+          <button onclick="toggleAccordion('pExpFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] gap-2">
+            <span id="pExpFormTitle" class="text-left">✒️ 記錄一筆個人花費</span>
+            <span id="pExpFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md shrink-0">收合 ▲</span>
           </button>
           <div id="pExpFormBody" style="display: block;" class="mt-4 space-y-3 pt-3 sketch-divider">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="min-w-0">
                 <label class="block text-xs text-[#6E5B4B] mb-1">消費日期</label>
-                <input type="date" id="pExpDate" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                <input type="date" id="pExpDate" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm block">
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs text-[#6E5B4B] mb-1">消費項目</label>
-                <input type="text" id="pExpTitle" placeholder="例如：伴手禮、藥妝、御守" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="pExpTitle" placeholder="例如：伴手禮、藥妝、御守" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm block">
               </div>
             </div>
 
-            <div class="bg-[#F9F4EB] p-3 rounded-xl border border-[#D5C7B2] space-y-2">
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+            <div class="bg-[#F9F4EB] p-3 rounded-xl border border-[#D5C7B2] space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">幣別</label>
-                  <select id="pExpCurrency" onchange="updateCurrencyRate('pExp')" class="w-full bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-1.5 text-sm font-medium">
+                  <select id="pExpCurrency" onchange="updateCurrencyRate('pExp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-2 text-sm font-medium">
                     <option value="TWD">🇹🇼 台幣 (TWD)</option>
                     <option value="JPY">🇯🇵 日圓 (JPY)</option>
                     <option value="KRW">🇰🇷 韓元 (KRW)</option>
+                    <option value="CNY">🇨🇳 人民幣 (CNY)</option>
+                    <option value="HKD">🇭🇰 港幣 (HKD)</option>
                     <option value="USD">🇺🇸 美金 (USD)</option>
                     <option value="EUR">🇪🇺 歐元 (EUR)</option>
+                    <option value="GBP">🇬🇧 英鎊 (GBP)</option>
                     <option value="THB">🇹🇭 泰銖 (THB)</option>
-                    <option value="HKD">🇭🇰 港幣 (HKD)</option>
+                    <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
+                    <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
+                    <option value="VND">🇻🇳 越南盾 (VND)</option>
+                    <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
+                    <option value="AUD">🇦🇺 澳幣 (AUD)</option>
+                    <option value="CAD">🇨🇦 加幣 (CAD)</option>
                   </select>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">花費金額（原幣）</label>
-                  <input type="number" id="pExpAmount" oninput="updatePersonalTwdPreview()" placeholder="0" class="w-full bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-1.5 text-sm font-bold text-[#9C623E]">
+                  <input type="number" id="pExpAmount" oninput="updatePersonalTwdPreview()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-2 text-sm font-bold text-[#9C623E]">
                 </div>
               </div>
-              <div class="flex items-center justify-between text-xs text-[#6E5B4B] pt-1">
-                <span>即時匯率：1 <span id="pExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="pExpRate" value="1" oninput="updatePersonalTwdPreview()" class="w-16 bg-[#FFFDF9] border border-[#D5C7B2] rounded px-1 text-center"> TWD</span>
+              <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#6E5B4B] pt-1">
+                <span>匯率：1 <span id="pExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="pExpRate" value="1" oninput="updatePersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#D5C7B2] rounded px-1.5 py-0.5 text-center"> TWD</span>
                 <span class="font-bold text-[#4B3D30]">約合台幣 $<span id="pExpTwdPreview">0</span></span>
               </div>
             </div>
 
-            <div>
+            <div class="min-w-0">
               <label class="block text-xs text-[#6E5B4B] mb-1">備註</label>
-              <input type="text" id="pExpNote" placeholder="選填" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+              <input type="text" id="pExpNote" placeholder="選填" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
             </div>
 
             <div class="flex gap-2">
               <button id="pExpSubmitBtn" onclick="submitPersonalExpense()" class="flex-1 bg-[#9C623E] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#855131] transition">
                 儲存個人花費
               </button>
-              <button id="pExpCancelEditBtn" style="display: none;" onclick="cancelEditPersonalExpense()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl">
+              <button id="pExpCancelEditBtn" style="display: none;" onclick="cancelEditPersonalExpense()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl shrink-0">
                 取消
               </button>
             </div>
@@ -339,53 +358,61 @@
         <div id="sharedView-list" style="display: block;" class="space-y-5">
           <div id="expCardBox" class="journal-card rounded-2xl p-4">
             <div class="washi-tape"></div>
-            <button onclick="toggleAccordion('expFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] pt-1">
-              <span id="expFormTitle">💸 新增一筆共同花費</span>
-              <span id="expFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md">展開 ▼</span>
+            <button onclick="toggleAccordion('expFormBody')" class="w-full flex items-center justify-between font-bold text-[#9C623E] pt-1 gap-2">
+              <span id="expFormTitle" class="text-left">💸 新增一筆共同花費</span>
+              <span id="expFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
             </button>
             <div id="expFormBody" style="display: none;" class="mt-4 space-y-3 pt-3 sketch-divider">
-              <div class="grid grid-cols-2 gap-3">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">消費日期</label>
-                  <input type="date" id="expDate" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                  <input type="date" id="expDate" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm block">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">消費項目</label>
-                  <input type="text" id="expTitle" placeholder="例如：燒肉晚餐、包車費" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                  <input type="text" id="expTitle" placeholder="例如：燒肉晚餐、包車費" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm block">
                 </div>
               </div>
 
-              <div class="bg-[#F9F4EB] p-3 rounded-xl border border-[#D5C7B2] space-y-2">
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
+              <div class="bg-[#F9F4EB] p-3 rounded-xl border border-[#D5C7B2] space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="min-w-0">
                     <label class="block text-xs text-[#6E5B4B] mb-1">消費幣別</label>
-                    <select id="expCurrency" onchange="updateCurrencyRate('exp')" class="w-full bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-1.5 text-sm font-medium">
+                    <select id="expCurrency" onchange="updateCurrencyRate('exp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-2 text-sm font-medium">
                       <option value="TWD">🇹🇼 台幣 (TWD)</option>
                       <option value="JPY">🇯🇵 日圓 (JPY)</option>
                       <option value="KRW">🇰🇷 韓元 (KRW)</option>
+                      <option value="CNY">🇨🇳 人民幣 (CNY)</option>
+                      <option value="HKD">🇭🇰 港幣 (HKD)</option>
                       <option value="USD">🇺🇸 美金 (USD)</option>
                       <option value="EUR">🇪🇺 歐元 (EUR)</option>
+                      <option value="GBP">🇬🇧 英鎊 (GBP)</option>
                       <option value="THB">🇹🇭 泰銖 (THB)</option>
-                      <option value="HKD">🇭🇰 港幣 (HKD)</option>
+                      <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
+                      <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
+                      <option value="VND">🇻🇳 越南盾 (VND)</option>
+                      <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
+                      <option value="AUD">🇦🇺 澳幣 (AUD)</option>
+                      <option value="CAD">🇨🇦 加幣 (CAD)</option>
                     </select>
                   </div>
-                  <div>
+                  <div class="min-w-0">
                     <label class="block text-xs text-[#6E5B4B] mb-1">代墊總金額（原幣）</label>
-                    <input type="number" id="expAmount" oninput="recalcSplits()" placeholder="0" class="w-full bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-1.5 text-sm font-bold text-[#9C623E]">
+                    <input type="number" id="expAmount" oninput="recalcSplits()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2.5 py-2 text-sm font-bold text-[#9C623E]">
                   </div>
                 </div>
-                <div class="flex items-center justify-between text-xs text-[#6E5B4B] pt-1">
-                  <span>即時匯率：1 <span id="expRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="expRate" value="1" oninput="recalcSplits()" class="w-16 bg-[#FFFDF9] border border-[#D5C7B2] rounded px-1 text-center"> TWD</span>
+                <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#6E5B4B] pt-1">
+                  <span>匯率：1 <span id="expRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="expRate" value="1" oninput="recalcSplits()" class="w-20 bg-[#FFFDF9] border border-[#D5C7B2] rounded px-1.5 py-0.5 text-center"> TWD</span>
                   <span class="font-bold text-[#4B3D30]">約合台幣 $<span id="expTwdPreview">0</span></span>
                 </div>
               </div>
 
-              <div>
+              <div class="min-w-0">
                 <div class="flex items-center justify-between mb-1">
                   <label class="text-xs text-[#6E5B4B]">代墊旅人（誰先付款）</label>
                   <button type="button" onclick="addManualMember()" class="text-xs text-[#9C623E] font-bold underline">+ 新增旅人</button>
                 </div>
-                <select id="expPayer" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm font-medium"></select>
+                <select id="expPayer" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm font-medium"></select>
               </div>
 
               <div>
@@ -400,16 +427,16 @@
                 <p id="splitWarning" style="display: none;" class="text-xs text-red-700 mt-1">⚠️ 各自輸入的金額加總與代墊總金額不符！</p>
               </div>
 
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs text-[#6E5B4B] mb-1">備註</label>
-                <input type="text" id="expNote" placeholder="選填，例如：含稅、刷卡手續費" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="expNote" placeholder="選填，例如：含稅、刷卡手續費" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
               </div>
 
               <div class="flex gap-2">
                 <button id="expSubmitBtn" onclick="submitExpense()" class="flex-1 bg-[#9C623E] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#855131] transition">
                   儲存這筆共同帳目
                 </button>
-                <button id="expCancelEditBtn" style="display: none;" onclick="cancelEditExpense()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl">
+                <button id="expCancelEditBtn" style="display: none;" onclick="cancelEditExpense()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl shrink-0">
                   取消
                 </button>
               </div>
@@ -422,15 +449,15 @@
               <h2 class="font-bold text-base">📋 共同帳目明細</h2>
               <span id="totalExpenseBadge" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-full font-bold">共 0 筆</span>
             </div>
-            <input type="text" id="searchExpenseInput" oninput="renderExpenses()" placeholder="🔍 搜尋花費項目或備註..." class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
-            <div class="grid grid-cols-2 gap-2">
-              <select id="sortExpenseSelect" onchange="renderExpenses()" class="bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs text-[#4B3D30]">
+            <input type="text" id="searchExpenseInput" oninput="renderExpenses()" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="sortExpenseSelect" onchange="renderExpenses()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs text-[#4B3D30]">
                 <option value="consume_desc">消費日期：由新至舊</option>
                 <option value="consume_asc">消費日期：由舊至新</option>
                 <option value="updated_desc">編輯日期：由新至舊</option>
                 <option value="updated_asc">編輯日期：由舊至新</option>
               </select>
-              <select id="filterPayerSelect" onchange="renderExpenses()" class="bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs text-[#4B3D30]">
+              <select id="filterPayerSelect" onchange="renderExpenses()" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-xs text-[#4B3D30]">
                 <option value="ALL">付款旅人：全部顯示</option>
               </select>
             </div>
@@ -456,34 +483,34 @@
           </div>
 
           <div class="journal-card rounded-2xl p-4">
-            <button onclick="toggleAccordion('repayFormBody')" class="w-full flex items-center justify-between font-bold text-[#6B7B58]">
-              <span>💵 記錄中途還款（還款後自動重算）</span>
-              <span id="repayFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md">展開 ▼</span>
+            <button onclick="toggleAccordion('repayFormBody')" class="w-full flex items-center justify-between font-bold text-[#6B7B58] gap-2">
+              <span class="text-left">💵 記錄中途還款（還款後自動重算）</span>
+              <span id="repayFormBody-icon" class="text-xs bg-[#EFE6D5] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
             </button>
             <div id="repayFormBody" style="display: none;" class="mt-4 space-y-3 pt-3 sketch-divider">
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">還款人（誰還錢）</label>
-                  <select id="repayFrom" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm"></select>
+                  <select id="repayFrom" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm"></select>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">收款人（還給誰）</label>
-                  <select id="repayTo" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm"></select>
+                  <select id="repayTo" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm"></select>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">還款日期</label>
-                  <input type="date" id="repayDate" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm">
+                  <input type="date" id="repayDate" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm block">
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="block text-xs text-[#6E5B4B] mb-1">已還款金額 (NT$)</label>
-                  <input type="number" id="repayAmount" placeholder="例如：1000" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm font-bold text-[#6B7B58]">
+                  <input type="number" id="repayAmount" placeholder="例如：1000" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-2.5 py-2 text-sm font-bold text-[#6B7B58]">
                 </div>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs text-[#6E5B4B] mb-1">備註</label>
-                <input type="text" id="repayNote" placeholder="例如：先還現金、LINE Pay 轉帳" class="w-full bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="repayNote" placeholder="例如：先還現金、LINE Pay 轉帳" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm">
               </div>
               <button onclick="submitRepayment()" class="w-full bg-[#6B7B58] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#596848] transition">
                 儲存還款並重新結算
@@ -509,7 +536,7 @@
 
   <script>
     // ========================================================
-    // 【重要設定區】請填入你的 LIFF ID 與 GAS 網頁應用程式網址
+    // 【重要設定區】已保留你的 LIFF ID 與 GAS 網頁應用程式網址
     // ========================================================
     const LIFF_ID = '2012988888-9vryrOKH';
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbyzO1PX6uVHUEYepWeiwt0xsKVG6qY4k2teiE8WLrhmopTjl6jNi-A3uix-wIn5u_sz_w/exec';
@@ -530,10 +557,27 @@
     let maxTripDays = 3;
     let selectedDay = 'ALL';
     let splitMode = 'equal';
-    let ratesToTWD = { TWD: 1, JPY: 0.21, KRW: 0.023, USD: 32.5, EUR: 34.2, THB: 0.94, HKD: 4.15 };
+
+    // 擴充 15 國常用旅遊貨幣預設匯率（皆會自動連線抓最新即時匯率覆蓋）
+    let ratesToTWD = {
+      TWD: 1,
+      JPY: 0.21,
+      KRW: 0.023,
+      CNY: 4.48,
+      HKD: 4.15,
+      USD: 32.5,
+      EUR: 34.2,
+      GBP: 41.2,
+      THB: 0.94,
+      SGD: 24.1,
+      MYR: 7.3,
+      VND: 0.0013,
+      PHP: 0.56,
+      AUD: 21.2,
+      CAD: 23.4
+    };
 
     let currentPlaceCoord = null;
-    let currentTransitSummary = '';
     let searchDebounceTimer = null;
 
     function playClickSound() {
@@ -559,7 +603,6 @@
       document.getElementById('repayDate').value = today;
       document.getElementById('pExpDate').value = today;
 
-      // 讀取圖文選單傳入的指定分頁參數 (?tab=...)
       const urlParams = new URLSearchParams(window.location.search);
       const targetTab = urlParams.get('tab');
 
@@ -634,7 +677,10 @@
         const data = await res.json();
         if (data && data.rates) {
           Object.keys(ratesToTWD).forEach(curr => {
-            if (data.rates[curr]) ratesToTWD[curr] = Number((1 / data.rates[curr]).toFixed(4));
+            if (data.rates[curr]) {
+              const rawRate = 1 / data.rates[curr];
+              ratesToTWD[curr] = rawRate < 0.01 ? Number(rawRate.toFixed(6)) : Number(rawRate.toFixed(4));
+            }
           });
         }
       } catch (e) {}
@@ -753,7 +799,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅遊行程（新增 / 編輯 / 刪除）
+    // 分頁 1：旅遊行程（景點新增 / 景點間中途交通選擇與時間計算）
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -824,7 +870,40 @@
       const badge = document.getElementById('selectedCoordBadge');
       badge.style.display = 'block';
       badge.innerText = `📍 已鎖定地圖座標 (${currentPlaceCoord.lat.toFixed(4)}, ${currentPlaceCoord.lon.toFixed(4)})`;
-      recalcTransitPreview();
+    }
+
+    // 針對未鎖定座標的舊景點，一鍵自動地理編碼補齊座標
+    async function autoLocateItemCoord(itemId) {
+      const item = itineraries.find(i => i.ItemID === itemId);
+      if (!item) return;
+      playClickSound();
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(item.Place)}&limit=1&accept-language=zh-TW`);
+        const places = await res.json();
+        if (!places || places.length === 0) {
+          alert(`地圖找不到「${item.Place}」的座標，請點擊「✏️ 編輯」並搜尋較完整的地標名稱。`);
+          return;
+        }
+        const { cleanNote, meta } = parseMetaFromNote(item.Note);
+        meta.lat = parseFloat(places[0].lat);
+        meta.lon = parseFloat(places[0].lon);
+        const packedNote = `${cleanNote} ||META:${JSON.stringify(meta)}||`.trim();
+        item.Note = packedNote;
+        renderItinerary();
+
+        if (GAS_URL !== '請貼上你的_GAS_網址') {
+          await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'updateItinerary', id: item.ItemID, day: item.Day,
+              time: String(item.Time).slice(0, 5), place: item.Place,
+              transport: item.Transport || 'metro', note: packedNote
+            })
+          });
+        }
+      } catch (e) {
+        alert('地圖連線失敗，請稍後再試');
+      }
     }
 
     function calcDistanceKm(lat1, lon1, lat2, lon2) {
@@ -837,14 +916,42 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    // 依細分交通方式計算預估通勤時間（支援捷運、火車/高鐵、公車/巴士、步行、開車）
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
-      const distKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon) * 1.3;
-      const speedKmh = (mode === 'walking') ? 4.5 : (mode === 'driving' ? 35 : 25);
-      const mins = Math.max(3, Math.round((distKm / speedKmh) * 60 + (mode === 'transit' ? 5 : 0)));
+      const roadFactor = (mode === 'walking') ? 1.2 : (mode === 'train' ? 1.15 : 1.3);
+      const distKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon) * roadFactor;
+
+      const speedMap = {
+        walking: 4.5,   // 步行 4.5 km/h
+        bus: 18,        // 公車/巴士 18 km/h
+        metro: 28,      // 捷運/地鐵 28 km/h
+        transit: 28,    // 相容舊資料
+        train: 55,      // 火車/高鐵 55 km/h
+        driving: 35     // 開車/計程車 35 km/h
+      };
+      const waitOverheadMap = {
+        walking: 0,
+        bus: 8,
+        metro: 6,
+        transit: 6,
+        train: 10,
+        driving: 2
+      };
+
+      const speed = speedMap[mode] || 28;
+      const overhead = waitOverheadMap[mode] !== undefined ? waitOverheadMap[mode] : 5;
+      const mins = Math.max(3, Math.round((distKm / speed) * 60 + overhead));
       const distStr = distKm < 1 ? `${Math.round(distKm * 1000)} m` : `${distKm.toFixed(1)} km`;
       const timeStr = mins >= 60 ? `${Math.floor(mins / 60)} 小時 ${mins % 60} 分` : `${mins} 分鐘`;
       return `約 ${timeStr}（距離 ${distStr}）`;
+    }
+
+    // 轉換細分交通模式為 Google Maps 支援的 travelmode
+    function toGoogleMapTravelMode(mode) {
+      if (mode === 'walking') return 'walking';
+      if (mode === 'driving') return 'driving';
+      return 'transit'; // metro, train, bus, transit 皆對應大眾運輸
     }
 
     function parseMetaFromNote(rawNote) {
@@ -858,32 +965,49 @@
       return { cleanNote, meta };
     }
 
-    function recalcTransitPreview() {
-      const day = document.getElementById('itinDay').value;
-      const time = document.getElementById('itinTime').value;
-      const mode = document.getElementById('itinTransport').value;
-      const box = document.getElementById('transitEstimateBox');
+    // 在兩個景點中間切換交通方式，並自動重新計算時間與同步後端
+    async function changeLegTransport(targetItemId, newMode) {
+      const idx = itineraries.findIndex(i => i.ItemID === targetItemId);
+      if (idx === -1) return;
+      playClickSound();
 
-      const sameDayItems = itineraries
-        .filter(i => i.ItemID !== editingItinId && String(i.Day) === String(day) && String(i.Time) <= String(time))
+      const item = itineraries[idx];
+      item.Transport = newMode;
+
+      const sameDaySorted = itineraries
+        .filter(i => String(i.Day) === String(item.Day))
         .sort((a, b) => String(a.Time).localeCompare(String(b.Time)));
+      const pos = sameDaySorted.findIndex(i => i.ItemID === targetItemId);
+      const prevItem = pos > 0 ? sameDaySorted[pos - 1] : null;
 
-      const prevItem = sameDayItems[sameDayItems.length - 1];
-      if (!prevItem || !currentPlaceCoord) {
-        box.style.display = 'none';
-        currentTransitSummary = '';
-        return;
+      const { cleanNote, meta } = parseMetaFromNote(item.Note);
+      if (prevItem) {
+        const prevMeta = parseMetaFromNote(prevItem.Note).meta;
+        if (prevMeta.lat && prevMeta.lon && meta.lat && meta.lon) {
+          meta.transit = estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, newMode);
+        }
       }
 
-      const { meta } = parseMetaFromNote(prevItem.Note);
-      if (meta && meta.lat && meta.lon) {
-        const est = estimateTransitInfo({ lat: meta.lat, lon: meta.lon }, currentPlaceCoord, mode);
-        currentTransitSummary = `從「${prevItem.Place}」出發 ${est}`;
-        box.style.display = 'flex';
-        document.getElementById('transitEstimateText').innerText = `⏱️ 預估通勤：${currentTransitSummary}`;
-      } else {
-        box.style.display = 'none';
-        currentTransitSummary = '';
+      const packedNote = Object.keys(meta).length > 0
+        ? `${cleanNote} ||META:${JSON.stringify(meta)}||`.trim()
+        : cleanNote;
+      item.Note = packedNote;
+
+      renderItinerary();
+
+      if (GAS_URL !== '請貼上你的_GAS_網址') {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'updateItinerary',
+            id: item.ItemID,
+            day: item.Day,
+            time: String(item.Time).slice(0, 5),
+            place: item.Place,
+            transport: newMode,
+            note: packedNote
+          })
+        });
       }
     }
 
@@ -895,7 +1019,6 @@
       document.getElementById('itinDay').value = String(item.Day);
       document.getElementById('itinTime').value = String(item.Time).slice(0, 5);
       document.getElementById('itinPlace').value = item.Place;
-      document.getElementById('itinTransport').value = item.Transport || 'transit';
 
       const { cleanNote, meta } = parseMetaFromNote(item.Note);
       document.getElementById('itinNote').value = cleanNote;
@@ -909,7 +1032,7 @@
         document.getElementById('selectedCoordBadge').style.display = 'none';
       }
 
-      document.getElementById('itinFormTitle').innerText = '✏️ 正在編輯行程內容';
+      document.getElementById('itinFormTitle').innerText = '✏️ 正在編輯景點內容';
       document.getElementById('itinSubmitBtn').innerText = '💾 儲存修改內容';
       document.getElementById('itinCancelEditBtn').style.display = 'block';
       toggleAccordion('itinFormBody', true);
@@ -921,10 +1044,8 @@
       document.getElementById('itinPlace').value = '';
       document.getElementById('itinNote').value = '';
       document.getElementById('selectedCoordBadge').style.display = 'none';
-      document.getElementById('transitEstimateBox').style.display = 'none';
       currentPlaceCoord = null;
-      currentTransitSummary = '';
-      document.getElementById('itinFormTitle').innerText = '✒️ 寫入新的旅遊行程與路線';
+      document.getElementById('itinFormTitle').innerText = '✒️ 寫入新的旅遊景點與時間';
       document.getElementById('itinSubmitBtn').innerText = '📌 貼入旅遊行程表';
       document.getElementById('itinCancelEditBtn').style.display = 'none';
     }
@@ -933,19 +1054,29 @@
       const day = document.getElementById('itinDay').value;
       const time = document.getElementById('itinTime').value;
       const place = document.getElementById('itinPlace').value.trim();
-      const transport = document.getElementById('itinTransport').value;
       const userNote = document.getElementById('itinNote').value.trim();
 
       if (!place) return alert('請輸入或搜尋地圖景點名稱！');
       playClickSound();
 
+      // 若使用者直接輸入地點未點選搜尋結果，自動背景嘗試定位一次座標以利計算兩點交通時間
+      if (!currentPlaceCoord) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}&limit=1&accept-language=zh-TW`);
+          const places = await res.json();
+          if (places && places.length > 0) {
+            currentPlaceCoord = { lat: parseFloat(places[0].lat), lon: parseFloat(places[0].lon) };
+          }
+        } catch (e) {}
+      }
+
+      const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
+      const transport = (existingItem && existingItem.Transport) ? existingItem.Transport : 'metro';
+
       const metaObj = {};
       if (currentPlaceCoord) {
         metaObj.lat = currentPlaceCoord.lat;
         metaObj.lon = currentPlaceCoord.lon;
-      }
-      if (currentTransitSummary) {
-        metaObj.transit = currentTransitSummary;
       }
       const packedNote = Object.keys(metaObj).length > 0
         ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
@@ -1010,54 +1141,99 @@
 
       const container = document.getElementById('itineraryList');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-sm text-[#7D6855]">這一頁手札還是空白的，點擊上方「✒️ 寫入新的旅遊行程與路線」開始規劃吧！</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-sm text-[#7D6855]">這一頁手札還是空白的，點擊上方「✒️ 寫入新的旅遊景點與時間」開始規劃吧！</div>`;
         return;
       }
 
-      const transIcon = { transit: '🚆 大眾運輸', walking: '🚶 步行', driving: '🚗 開車/計程車' };
-      container.innerHTML = filtered.map((item, idx) => {
+      let htmlChunks = [];
+      filtered.forEach((item, idx) => {
         const prevItem = filtered[idx - 1];
         const isSameDay = prevItem && String(prevItem.Day) === String(item.Day);
-        const originParam = isSameDay ? `&origin=${encodeURIComponent(prevItem.Place)}` : '';
-        const mapUrl = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${encodeURIComponent(item.Place)}&travelmode=${item.Transport || 'transit'}`;
-
         const { cleanNote, meta } = parseMetaFromNote(item.Note);
-        let transitBadgeText = meta.transit || '';
+        const mode = item.Transport || 'metro';
+
+        // 若與上一個景點在同一天，於兩景點正中間渲染「中途交通選擇與時間估算連接器」
         if (isSameDay) {
-          const prevMeta = parseMetaFromNote(prevItem.Note).meta;
-          if (prevMeta.lat && prevMeta.lon && meta.lat && meta.lon) {
-            transitBadgeText = `從「${prevItem.Place}」出發 ${estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, item.Transport)}`;
+          const prevParsed = parseMetaFromNote(prevItem.Note);
+          const prevMeta = prevParsed.meta;
+          const hasBothCoords = (prevMeta.lat && prevMeta.lon && meta.lat && meta.lon);
+          const estText = hasBothCoords
+            ? estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, mode)
+            : '';
+
+          const routeMapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(prevItem.Place)}&destination=${encodeURIComponent(item.Place)}&travelmode=${toGoogleMapTravelMode(mode)}`;
+
+          let missingCoordHint = '';
+          if (!hasBothCoords) {
+            const targetMissingId = !(prevMeta.lat && prevMeta.lon) ? prevItem.ItemID : item.ItemID;
+            const missingPlaceName = !(prevMeta.lat && prevMeta.lon) ? prevItem.Place : item.Place;
+            missingCoordHint = `
+              <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-dashed border-[#D5C7B2]">
+                <span class="text-[11px] text-[#7D6855]">⚠️ 「${missingPlaceName}」尚未鎖定座標</span>
+                <button type="button" onclick="autoLocateItemCoord('${targetMissingId}')" class="text-[11px] bg-[#EFE6D5] text-[#9C623E] font-bold px-2 py-0.5 rounded-md underline">📍 自動抓取座標計算時間</button>
+              </div>
+            `;
           }
+
+          htmlChunks.push(`
+            <div class="relative pl-6 pr-1 py-1">
+              <div class="absolute left-3.5 top-0 bottom-0 border-l-2 border-dashed border-[#C49A6C]"></div>
+              <div class="bg-[#F3ECE0] border border-dashed border-[#C49A6C] rounded-2xl p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-[#6E5B4B]">🧭 景點間移動方式</span>
+                  <select onchange="changeLegTransport('${item.ItemID}', this.value)" class="bg-[#FFFDF9] border border-[#C49A6C] rounded-lg px-2 py-1 text-xs font-bold text-[#4B3D30]">
+                    <option value="metro" ${(mode === 'metro' || mode === 'transit') ? 'selected' : ''}>🚇 大眾運輸：捷運 / 地鐵</option>
+                    <option value="train" ${mode === 'train' ? 'selected' : ''}>🚄 大眾運輸：火車 / 高鐵</option>
+                    <option value="bus" ${mode === 'bus' ? 'selected' : ''}>🚌 大眾運輸：公車 / 巴士</option>
+                    <option value="walking" ${mode === 'walking' ? 'selected' : ''}>🚶 步行散步</option>
+                    <option value="driving" ${mode === 'driving' ? 'selected' : ''}>🚗 開車 / 計程車</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-[#9C623E]">
+                    ${estText ? `⏱️ 預估交通時間：${estText}` : '⏱️ 鎖定兩地座標後自動顯示時間'}
+                  </span>
+                  <a href="${routeMapUrl}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#6B7B58] px-2.5 py-1 rounded-lg shadow-sm hover:bg-[#596848]">
+                    🗺️ 兩點路線導航
+                  </a>
+                </div>
+                ${missingCoordHint}
+              </div>
+            </div>
+          `);
         }
 
-        return `
+        const singleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.Place)}`;
+
+        htmlChunks.push(`
           <div class="journal-card rounded-2xl p-4">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex-1">
+              <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1.5">
                   <span class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] text-xs font-bold px-2.5 py-0.5 rounded-lg">Day ${item.Day}</span>
                   <span class="text-xs font-bold text-[#5C4938]">⏰ ${String(item.Time).slice(0, 5)}</span>
-                  <span class="text-xs text-[#7D6855]">${transIcon[item.Transport] || '🚆 大眾運輸'}</span>
+                  ${(meta.lat && meta.lon) ? `<span class="text-[10px] text-[#6B7B58] bg-[#EBF0E6] px-1.5 py-0.5 rounded">📍 已定位</span>` : ''}
                 </div>
 
-                ${transitBadgeText ? `<div class="inline-block bg-[#F3ECE0] border border-dashed border-[#C49A6C] text-[#6E5B4B] text-[11px] px-2.5 py-1 rounded-lg mb-2">⏱️ ${transitBadgeText}</div>` : ''}
+                <h4 class="font-bold text-base text-[#4B3D30] break-words">${item.Place}</h4>
+                ${cleanNote ? `<p class="text-xs text-[#6E5B4B] mt-1.5 bg-[#F9F4EB] border-l-2 border-[#C49A6C] pl-2.5 py-1 break-words">📝 ${cleanNote}</p>` : ''}
 
-                <h4 class="font-bold text-base text-[#4B3D30]">${item.Place}</h4>
-                ${cleanNote ? `<p class="text-xs text-[#6E5B4B] mt-1.5 bg-[#F9F4EB] border-l-2 border-[#C49A6C] pl-2.5 py-1">📝 ${cleanNote}</p>` : ''}
-
-                <a href="${mapUrl}" target="_blank" class="inline-flex items-center gap-1 mt-3 text-xs font-bold text-white bg-[#6B7B58] px-3 py-1.5 rounded-xl shadow-sm hover:bg-[#596848]">
-                  📍 開啟 Google 地圖路線
+                <a href="${singleMapUrl}" target="_blank" class="inline-flex items-center gap-1 mt-3 text-xs font-bold text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-3 py-1 rounded-xl hover:bg-[#DFE7D6]">
+                  📍 在 Google 地圖查看景點
                 </a>
               </div>
 
-              <div class="flex flex-col gap-1.5">
-                <button onclick="startEditItinerary('${item.ItemID}')" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2 py-1 rounded-lg hover:bg-[#E2D6C3]">✏️ 編輯</button>
-                <button onclick="deleteItinerary('${item.ItemID}')" class="text-xs bg-[#F9F4EB] text-[#A89882] px-2 py-1 rounded-lg hover:text-red-600">✕ 刪除</button>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button onclick="startEditItinerary('${item.ItemID}')" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-lg hover:bg-[#E2D6C3]">✏️ 編輯</button>
+                <button onclick="deleteItinerary('${item.ItemID}')" class="text-xs bg-[#F9F4EB] text-[#A89882] px-2.5 py-1 rounded-lg hover:text-red-600">✕ 刪除</button>
               </div>
             </div>
           </div>
-        `;
-      }).join('');
+        `);
+      });
+
+      container.innerHTML = htmlChunks.join('');
     }
 
     function filterDay(day) {
@@ -1245,12 +1421,12 @@
 
       listEl.innerHTML = personalExpenses.map(item => `
         <div class="journal-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <span class="text-[11px] text-[#7D6855]">${String(item.ConsumeDate).slice(0, 10)}</span>
-            <h4 class="font-bold text-sm text-[#4B3D30]">${item.Title}</h4>
-            ${item.Note ? `<p class="text-xs text-[#6E5B4B] mt-0.5">${item.Note}</p>` : ''}
+            <h4 class="font-bold text-sm text-[#4B3D30] truncate">${item.Title}</h4>
+            ${item.Note ? `<p class="text-xs text-[#6E5B4B] mt-0.5 truncate">${item.Note}</p>` : ''}
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <p class="font-bold text-sm text-[#9C623E]">${item.Currency} ${Number(item.OriginalAmount).toLocaleString()}</p>
             ${item.Currency !== 'TWD' ? `<p class="text-[11px] text-[#7D6855]">≈ NT$ ${Number(item.TWDAmount).toLocaleString()}</p>` : ''}
             <div class="flex justify-end gap-1.5 mt-1.5">
@@ -1285,11 +1461,11 @@
       const splitContainer = document.getElementById('splitMembersContainer');
       splitContainer.innerHTML = members.map(m => `
         <div class="flex items-center justify-between gap-2">
-          <label class="flex items-center gap-2 text-sm cursor-pointer">
-            <input type="checkbox" class="split-check accent-[#9C623E] w-4 h-4" value="${m.UserID}" data-name="${m.DisplayName}" checked onchange="recalcSplits()">
-            <span>${m.DisplayName}</span>
+          <label class="flex items-center gap-2 text-sm cursor-pointer min-w-0">
+            <input type="checkbox" class="split-check accent-[#9C623E] w-4 h-4 shrink-0" value="${m.UserID}" data-name="${m.DisplayName}" checked onchange="recalcSplits()">
+            <span class="truncate">${m.DisplayName}</span>
           </label>
-          <input type="number" step="0.01" id="split-amt-${m.UserID}" oninput="checkCustomSum()" class="w-24 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2 py-1 text-right text-sm font-bold" ${splitMode === 'equal' ? 'readonly' : ''}>
+          <input type="number" step="0.01" id="split-amt-${m.UserID}" oninput="checkCustomSum()" class="w-24 shrink-0 bg-[#FFFDF9] border border-[#D5C7B2] rounded-lg px-2 py-1 text-right text-sm font-bold" ${splitMode === 'equal' ? 'readonly' : ''}>
         </div>
       `).join('');
       recalcSplits();
@@ -1529,24 +1705,24 @@
 
         return `
           <div class="journal-card rounded-2xl p-4">
-            <div class="flex items-start justify-between">
-              <div>
-                <div class="flex items-center gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs text-[#7D6855]">${String(item.ConsumeDate).slice(0, 10)}</span>
                   <span class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-2 py-0.5 rounded-md font-bold">${item.PayerName} 先墊</span>
                 </div>
-                <h4 class="font-bold text-base mt-1 text-[#4B3D30]">${item.Title}</h4>
+                <h4 class="font-bold text-base mt-1 text-[#4B3D30] break-words">${item.Title}</h4>
               </div>
-              <div class="text-right">
+              <div class="text-right shrink-0">
                 <p class="font-bold text-base text-[#9C623E]">${item.Currency} ${Number(item.OriginalAmount).toLocaleString()}</p>
                 ${item.Currency !== 'TWD' ? `<p class="text-xs text-[#7D6855]">≈ NT$ ${Number(item.TWDAmount).toLocaleString()}</p>` : ''}
               </div>
             </div>
-            <p class="text-xs text-[#6E5B4B] mt-2 pt-2 sketch-divider">分擔：${splitNames}</p>
-            ${item.Note ? `<p class="text-xs text-[#7D6855] mt-1">備註：${item.Note}</p>` : ''}
+            <p class="text-xs text-[#6E5B4B] mt-2 pt-2 sketch-divider break-words">分擔：${splitNames}</p>
+            ${item.Note ? `<p class="text-xs text-[#7D6855] mt-1 break-words">備註：${item.Note}</p>` : ''}
             <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-[#F4ECE1] text-[11px] text-[#A89882]">
               <span>編輯時間：${String(item.UpdatedAt).slice(0, 16)}</span>
-              <div class="flex gap-2">
+              <div class="flex gap-2 shrink-0">
                 <button onclick="startEditExpense('${item.ExpenseID}')" class="bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-0.5 rounded font-bold">✏️ 編輯</button>
                 <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#F9F4EB] text-[#A89882] px-2.5 py-0.5 rounded hover:text-red-600">✕ 刪除</button>
               </div>
@@ -1654,13 +1830,13 @@
           : '';
 
         return `
-          <div class="flex items-center justify-between py-2 border-b border-dashed border-[#DFD3C0] last:border-0">
-            <div>
-              <p class="font-bold text-sm text-[#4B3D30]">${person.name}</p>
+          <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-[#DFD3C0] last:border-0">
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-[#4B3D30] truncate">${person.name}</p>
               <p class="text-xs text-[#7D6855]">代墊 $${Math.round(person.paid).toLocaleString()} ／ 應付 $${Math.round(person.owed).toLocaleString()}</p>
               ${repayInfo}
             </div>
-            <div>${netBadge}</div>
+            <div class="shrink-0">${netBadge}</div>
           </div>
         `;
       }).join('');
@@ -1684,13 +1860,13 @@
         transferEl.innerHTML = `<p class="text-sm text-[#6B7B58] font-bold text-center py-4">🎉 所有款項均已結清平衡，目前無需轉帳！</p>`;
       } else {
         transferEl.innerHTML = transfers.map(t => `
-          <div class="bg-[#F9F4EB] border border-dashed border-[#C49A6C] rounded-xl p-3 flex items-center justify-between">
-            <div class="text-sm">
+          <div class="bg-[#F9F4EB] border border-dashed border-[#C49A6C] rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="text-sm min-w-0">
               <span class="font-bold text-[#9C623E]">${t.from}</span>
               <span class="text-[#6E5B4B] mx-1">➔ 轉帳給</span>
               <span class="font-bold text-[#6B7B58]">${t.to}</span>
             </div>
-            <span class="font-bold text-base text-[#4B3D30]">NT$ ${t.amount.toLocaleString()}</span>
+            <span class="font-bold text-base text-[#4B3D30] shrink-0">NT$ ${t.amount.toLocaleString()}</span>
           </div>
         `).join('');
       }
@@ -1702,14 +1878,14 @@
       } else {
         rpSection.style.display = 'block';
         rpList.innerHTML = repayments.map(r => `
-          <div class="bg-[#F9F4EB] border border-[#E2D6C3] px-3 py-2 rounded-xl flex items-center justify-between text-xs">
-            <div>
+          <div class="bg-[#F9F4EB] border border-[#E2D6C3] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
               <span class="text-[#7D6855] mr-1">${String(r.RepayDate).slice(0, 10)}</span>
               <strong>${r.FromName}</strong> 還給 <strong>${r.ToName}</strong>
               <span class="text-[#6B7B58] font-bold ml-1">NT$ ${Number(r.TWDAmount).toLocaleString()}</span>
               ${r.Note ? `<span class="text-[#7D6855] ml-1">(${r.Note})</span>` : ''}
             </div>
-            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89882] hover:text-red-600">✕</button>
+            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89882] hover:text-red-600 shrink-0">✕</button>
           </div>
         `).join('');
       }
