@@ -158,7 +158,7 @@
         <div class="washi-tape washi-tape-green"></div>
         <div class="pt-1 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-[#4B3D30]">🗓️ 旅程起訖日期</h2>
+            <h2 class="text-sm font-bold text-[#4B3D30]">🗓️ 本群組旅程起訖日期</h2>
             <span id="tripRangeSummary" class="text-[11px] font-bold text-[#9C623E] bg-[#EFE6D5] px-2.5 py-0.5 rounded-full"></span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -254,7 +254,7 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <div class="min-w-0">
               <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程個人預算表</h2>
-              <p class="text-[11px] text-[#7D6855]">僅自己可見 · 自動加總共同分擔花費</p>
+              <p class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見 · 自動加總共同分擔花費</p>
             </div>
             <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
               ✏️ 設定預算
@@ -484,7 +484,7 @@
         <div id="sharedView-settle" style="display: none;" class="space-y-4">
           <div class="journal-card rounded-2xl p-5 text-center">
             <div class="washi-tape washi-tape-green"></div>
-            <p class="text-xs text-[#6E5B4B] pt-1">本趟旅程共同總花費（折合台幣）</p>
+            <p class="text-xs text-[#6E5B4B] pt-1">本群組共同總花費（折合台幣）</p>
             <p class="text-3xl font-bold text-[#9C623E] mt-1">NT$ <span id="grandTotalTWD">0</span></p>
           </div>
 
@@ -574,7 +574,7 @@
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
 
-    let currentGroupId = 'LOCAL_DEMO_GROUP';
+    let currentGroupId = '';
     let hasExplicitGroupId = false;
     let currentUser = { userId: 'U_DEMO_1', displayName: '我 (旅人)', pictureUrl: '' };
     let members = [];
@@ -677,7 +677,6 @@
       await fetch(url, { method: 'DELETE' });
     }
 
-    // 自訂「旅人手札」燈箱
     function openJournalModal({ message, isPrompt = false, defaultValue = '', showCancel = true }) {
       return new Promise(resolve => {
         modalResolver = resolve;
@@ -786,6 +785,7 @@
     }
 
     function saveTripRangeLocal() {
+      if (!currentGroupId) return;
       try {
         localStorage.setItem(`tripRange_${currentGroupId}`, JSON.stringify({
           start: tripStartDate,
@@ -800,17 +800,19 @@
       tripStartDate = today;
       tripEndDate = addDaysToDateStr(today, 2);
       maxTripDays = 3;
-      try {
-        const raw = localStorage.getItem(`tripRange_${currentGroupId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.start && parsed.end && parsed.end >= parsed.start) {
-            tripStartDate = parsed.start;
-            tripEndDate = parsed.end;
-            maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
+      if (currentGroupId) {
+        try {
+          const raw = localStorage.getItem(`tripRange_${currentGroupId}`);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.start && parsed.end && parsed.end >= parsed.start) {
+              tripStartDate = parsed.start;
+              tripEndDate = parsed.end;
+              maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       document.getElementById('tripStartDate').value = tripStartDate;
       document.getElementById('tripEndDate').value = tripEndDate;
     }
@@ -830,7 +832,7 @@
     }
 
     async function syncGroupMemberAsCompanion(userId, displayName, pictureUrl = '') {
-      if (!userId || !displayName) return;
+      if (!userId || !displayName || !currentGroupId) return;
       const exists = members.some(m => String(m.UserID) === String(userId));
       if (!exists) {
         members.push({ UserID: userId, DisplayName: displayName, PictureUrl: pictureUrl });
@@ -851,7 +853,7 @@
 
     async function recordQuickSharedExpense({ rawText, payerId, payerName, consumeDate = '' }) {
       const parsed = parseQuickExpenseText(rawText);
-      if (!parsed) return false;
+      if (!parsed || !currentGroupId) return false;
 
       await syncGroupMemberAsCompanion(payerId, payerName);
 
@@ -921,7 +923,7 @@
     }
 
     // ========================================================
-    // 初始化與生命週期
+    // 初始化與生命週期（每群組各自獨立手札）
     // ========================================================
     window.onload = async function () {
       const today = formatDateStr(new Date());
@@ -948,7 +950,7 @@
       await fetchExchangeRates();
       await loadAllData();
 
-      if (grpExpParam) {
+      if (grpExpParam && currentGroupId) {
         const senderId = extractParamFromUrlOrState('senderId') || currentUser.userId;
         const senderName = extractParamFromUrlOrState('senderName') || currentUser.displayName;
         const recorded = await recordQuickSharedExpense({
@@ -989,22 +991,22 @@
         if (queryGroupId) {
           currentGroupId = queryGroupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.groupId) {
           currentGroupId = context.groupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 已連結聊天室手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `✅ 聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
           currentGroupId = 'PERSONAL_' + currentUser.userId;
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '🔍 正在自動比對雲端群組帳目...';
+          document.getElementById('groupStatusText').innerText = '📌 個人專屬手札（於群組點開可進入該群組手札）';
         }
 
-        if (hasExplicitGroupId) {
+        if (hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
           const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
           await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
             GroupID: currentGroupId,
@@ -1018,10 +1020,11 @@
         if (queryGroupId) {
           currentGroupId = queryGroupId;
           hasExplicitGroupId = true;
-          document.getElementById('groupStatusText').innerText = `✅ 已連結群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
+          currentGroupId = 'LOCAL_DEMO_GROUP';
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '🔍 正在比對雲端群組手札...';
+          document.getElementById('groupStatusText').innerText = '📌 獨立手札模式';
         }
       }
     }
@@ -1053,53 +1056,38 @@
           fsListDocs('budgets')
         ]);
 
-        if (!hasExplicitGroupId) {
-          let matchedGroupId = '';
-
-          const userTrips = allTrips
-            .filter(m => String(m.UserID || '').trim() === String(currentUser.userId).trim() &&
-              (String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R')))
-            .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
-
-          if (userTrips.length > 0) {
-            matchedGroupId = String(userTrips[0].GroupID).trim();
-          }
-
-          if (!matchedGroupId) {
-            const groupExps = allExp
-              .filter(e => String(e.GroupID || '').trim().startsWith('C') || String(e.GroupID || '').trim().startsWith('R'))
-              .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
-            if (groupExps.length > 0) {
-              matchedGroupId = String(groupExps[0].GroupID).trim();
+        // 若未明確拿到群組 ID，只找「自己有參與（在 trips 或 expenses 出現過）」且最新的群組，避免跨群混用
+        if (!hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
+          const myGroupIds = new Set();
+          allTrips.forEach(m => {
+            if (String(m.UserID || '').trim() === String(currentUser.userId).trim() && m.GroupID) {
+              const gid = String(m.GroupID).trim();
+              if (gid.startsWith('C') || gid.startsWith('R')) myGroupIds.add(gid);
             }
-          }
-
-          if (!matchedGroupId) {
-            const anyGroupTrips = allTrips
-              .filter(m => String(m.GroupID || '').trim().startsWith('C') || String(m.GroupID || '').trim().startsWith('R'))
-              .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')));
-            if (anyGroupTrips.length > 0) {
-              matchedGroupId = String(anyGroupTrips[0].GroupID).trim();
+          });
+          allExp.forEach(e => {
+            if (String(e.PayerID || '').trim() === String(currentUser.userId).trim() && e.GroupID) {
+              const gid = String(e.GroupID).trim();
+              if (gid.startsWith('C') || gid.startsWith('R')) myGroupIds.add(gid);
             }
-          }
+          });
 
-          if (matchedGroupId) {
-            currentGroupId = matchedGroupId;
+          if (myGroupIds.size > 0) {
+            const candidates = Array.from(myGroupIds).map(gid => {
+              const latestTrip = allTrips
+                .filter(m => String(m.GroupID || '').trim() === gid)
+                .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')))[0];
+              const latestExp = allExp
+                .filter(e => String(e.GroupID || '').trim() === gid)
+                .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')))[0];
+              const t1 = latestTrip ? String(latestTrip.UpdatedAt || '') : '';
+              const t2 = latestExp ? String(latestExp.UpdatedAt || '') : '';
+              return { gid, latestAt: t1 > t2 ? t1 : t2 };
+            }).sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+
+            currentGroupId = candidates[0].gid;
             loadTripRangeLocal();
-            document.getElementById('groupStatusText').innerText = `✅ 已自動連結群組手札（${currentGroupId.slice(0, 8)}...）`;
-
-            if (currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
-              const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-              await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
-                GroupID: currentGroupId,
-                UserID: currentUser.userId,
-                DisplayName: currentUser.displayName,
-                PictureUrl: currentUser.pictureUrl || '',
-                UpdatedAt: now
-              });
-            }
-          } else {
-            document.getElementById('groupStatusText').innerText = '📌 個人手札模式（於群組輸入記帳後自動同步）';
+            document.getElementById('groupStatusText').innerText = `✅ 群組手札（${currentGroupId.slice(0, 8)}...）`;
           }
         }
 
@@ -1115,6 +1103,7 @@
         });
         members = Array.from(map.values());
 
+        // 嚴格依 targetGid 篩選，每個群組擁有獨立的行程、共同帳目、還款與個人預算
         itineraries = allItin.filter(i => String(i.GroupID || '').trim() === targetGid);
         expenses = allExp.filter(e => String(e.GroupID || '').trim() === targetGid);
         repayments = allRepay.filter(r => String(r.GroupID || '').trim() === targetGid);
@@ -1839,7 +1828,7 @@
 
     async function editPersonalBudget() {
       const input = await openJournalModal({
-        message: '請設定你這趟旅程的個人總預算（台幣 TWD）：',
+        message: '請設定你這趟旅程在本群組的個人總預算（台幣 TWD）：',
         isPrompt: true,
         defaultValue: String(personalBudgetTWD || 30000),
         showCancel: true
