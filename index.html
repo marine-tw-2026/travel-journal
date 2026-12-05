@@ -1116,7 +1116,6 @@
           isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
-          // 一對一聊天室入口：不連結任何群組，純試用體驗且不寫入雲端
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
@@ -1490,7 +1489,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃
+    // 分頁 1：旅程規劃（含精準步行時間計算優化）
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -1773,7 +1772,7 @@
     }
 
     function formatRoadStats(roadKm, totalMins, extraSuffix = '') {
-      const safeKm = Math.max(0.05, Number(roadKm) || 0);
+      const safeKm = Math.max(0.03, Number(roadKm) || 0);
       const mins = Math.max(1, Math.round(totalMins));
       const distStr = safeKm < 1 ? `${Math.round(safeKm * 1000)} m` : `${safeKm.toFixed(1)} km`;
       const timeStr = mins >= 60
@@ -1782,10 +1781,34 @@
       return `${distStr} · 約 ${timeStr}${extraSuffix}`;
     }
 
+    /**
+     * 計算更貼近實際旅遊步行的時間（分鐘）
+     * - 短程 (<= 1.5 km)：約 4.5 km/h（75 m/分），少數路口停等
+     * - 中程 (1.5 ~ 5 km)：約 4.2 km/h（70 m/分），加入約 10% 號誌與人行道緩衝
+     * - 長程 (> 5 km)：約 3.8 km/h（63.3 m/分），加入約 15% 號誌／休息與路線起伏緩衝
+     */
+    function calcRealisticWalkingMinutes(walkKm) {
+      const dKm = Math.max(0.03, Number(walkKm) || 0);
+      let speedKmh = 4.5;
+      let bufferFactor = 1.05;
+
+      if (dKm > 5) {
+        speedKmh = 3.8;
+        bufferFactor = 1.15;
+      } else if (dKm > 1.5) {
+        speedKmh = 4.2;
+        bufferFactor = 1.10;
+      }
+
+      const rawMins = (dKm / speedKmh) * 60 * bufferFactor;
+      const signalBufferMin = dKm < 0.25 ? 0 : (dKm <= 1.5 ? 1 : Math.min(8, Math.round(dKm * 0.8)));
+      return Math.max(1, Math.round(rawMins + signalBufferMin));
+    }
+
     function getOsrmCacheKey(prevCoord, currCoord, mode) {
       const m = normalizeTransportMode(mode);
       const profile = m === 'walking' ? 'foot' : 'driving';
-      return `${profile}:${prevCoord.lat.toFixed(4)},${prevCoord.lon.toFixed(4)}->${currCoord.lat.toFixed(4)},${currCoord.lon.toFixed(4)}`;
+      return `v2:${profile}:${prevCoord.lat.toFixed(5)},${prevCoord.lon.toFixed(5)}->${currCoord.lat.toFixed(5)},${currCoord.lon.toFixed(5)}`;
     }
 
     async function fetchOsrmRoadMetric(prevCoord, currCoord, mode) {
@@ -1798,8 +1821,11 @@
       const profile = m === 'walking' ? 'foot' : 'driving';
       const url = `https://router.project-osrm.org/route/v1/${profile}/${prevCoord.lon},${prevCoord.lat};${currCoord.lon},${currCoord.lat}?overview=false`;
 
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timerId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, controller ? { signal: controller.signal } : {});
         if (!res.ok) throw new Error('OSRM failed');
         const data = await res.json();
         if (data && data.code === 'Ok' && data.routes && data.routes[0]) {
@@ -1815,6 +1841,7 @@
       } catch (e) {
         osrmRouteCache.set(key, null);
       } finally {
+        if (timerId) clearTimeout(timerId);
         osrmInFlight.delete(key);
       }
       return null;
@@ -1822,10 +1849,9 @@
 
     function estimateTransitBreakdown(distKm, roadDurationMin) {
       if (distKm <= 1.1) {
-        const walkMins = Math.max(1, Math.round((distKm / 4.5) * 60));
         return {
           vehicleLabel: '步行',
-          totalMins: walkMins,
+          totalMins: calcRealisticWalkingMinutes(distKm),
           suffix: '（全程步行）'
         };
       }
@@ -1875,7 +1901,7 @@
           let suffix = '';
 
           if (m === 'walking') {
-            estMins = Math.max(metric.durationMin, (dKm / 4.5) * 60);
+            estMins = calcRealisticWalkingMinutes(dKm);
             suffix = '（步行）';
           } else if (m === 'motorcycle') {
             estMins = metric.durationMin * 0.92 + 2;
@@ -1895,8 +1921,9 @@
       }
 
       if (m === 'walking') {
-        const roadKm = straightKm * 1.18;
-        return formatRoadStats(roadKm, (roadKm / 4.5) * 60, '（步行）');
+        const walkFactor = straightKm > 3 ? 1.32 : (straightKm > 0.8 ? 1.25 : 1.18);
+        const roadKm = straightKm * walkFactor;
+        return formatRoadStats(roadKm, calcRealisticWalkingMinutes(roadKm), '（步行）');
       }
       if (m === 'motorcycle') {
         const roadKm = straightKm * 1.24;
@@ -2478,7 +2505,6 @@
           gapEl.innerText = `剩餘預算：NT$ ${diff.toLocaleString()}`;
           gapEl.className = 'text-xs font-bold text-[#6B7B58]';
         } else {
-          // 手札復古暗調磚紅色（低飽和、暗亮度）
           bar.className = 'bg-[#A65248] h-full transition-all duration-500';
           gapEl.innerText = `⚠️ 超出預算：NT$ ${Math.abs(diff).toLocaleString()}`;
           gapEl.className = 'text-xs font-bold text-[#9E473E]';
