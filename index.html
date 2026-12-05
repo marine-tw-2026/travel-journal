@@ -1451,7 +1451,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃（優先精準自動預估時間與距離 + 可選手動編輯）
+    // 分頁 1：旅程規劃
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -2116,7 +2116,6 @@
                   </a>
                 </div>
 
-                <!-- 優先顯示精準自動預估時間與距離 + 手動編輯按鈕 -->
                 <div id="transit-display-${item.ItemID}" style="display: flex;" class="items-center justify-between gap-2 bg-[#FFFDF9] border border-[#DFD3C0] rounded-xl px-2.5 py-1.5">
                   <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                     <span class="text-xs font-bold text-[#9C623E]">⏱️ ${primaryDisplayText}</span>
@@ -2127,7 +2126,6 @@
                   </button>
                 </div>
 
-                <!-- 點擊手動編輯後才展開的輸入框 -->
                 <div id="transit-editor-${item.ItemID}" style="display: none;" class="flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-[#FFFDF9] border border-[#C49A6C] rounded-xl p-2">
                   <input
                     id="transit-input-${item.ItemID}"
