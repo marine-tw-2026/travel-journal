@@ -2322,6 +2322,9 @@
         const itemDateStr = getDateForDayNumber(item.Day);
         const hasCoord = Boolean(meta.lat && meta.lon);
         const locateBtnText = hasCoord ? '✅已定位・按一下取消' : '❎未定位・按一下開啟';
+        const locateBtnStyle = hasCoord
+          ? 'text-[#8A5A3C] bg-[#F4ECE1] border-[#D8C3A5] hover:bg-[#EBDEC9]'
+          : 'text-[#A64B42] bg-[#FDECEC] border-[#E8B7B2] hover:bg-[#FADADB]';
 
         htmlChunks.push(`
           <div class="journal-card rounded-2xl p-4 space-y-2.5">
@@ -2348,7 +2351,7 @@
               <a href="${singleMapUrl}" target="_blank" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1 text-[11px] font-bold text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-2 py-1.5 rounded-xl hover:bg-[#DFE7D6] whitespace-nowrap">
                 📍 Google地圖查看
               </a>
-              <button type="button" onclick="toggleItemLocateStatus('${item.ItemID}', ${hasCoord})" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1 text-[11px] font-bold text-[#A64B42] bg-[#FDECEC] border border-[#E8B7B2] px-2 py-1.5 rounded-xl hover:bg-[#FADADB] transition whitespace-nowrap">
+              <button type="button" onclick="toggleItemLocateStatus('${item.ItemID}', ${hasCoord})" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1 text-[10px] font-bold ${locateBtnStyle} border px-1.5 py-1 rounded-xl transition whitespace-nowrap">
                 ${locateBtnText}
               </button>
             </div>
