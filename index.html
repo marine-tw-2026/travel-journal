@@ -639,7 +639,7 @@
     let tripStartDate = '';
     let tripEndDate = '';
     let maxTripDays = 3;
-    let selectedDay = 'ALL';
+    let selectedDay = '1';
     let splitMode = 'equal';
 
     let ratesToTWD = {
@@ -829,6 +829,9 @@
       }
 
       maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
+      if (Number(selectedDay) > maxTripDays) {
+        selectedDay = '1';
+      }
       saveTripRangeLocal();
       renderDayOptions();
       renderItinerary();
@@ -862,6 +865,9 @@
             }
           }
         } catch (e) {}
+      }
+      if (!selectedDay || selectedDay === 'ALL' || Number(selectedDay) > maxTripDays) {
+        selectedDay = '1';
       }
       document.getElementById('tripStartDate').value = tripStartDate;
       document.getElementById('tripEndDate').value = tripEndDate;
@@ -1245,7 +1251,7 @@
     }
 
     // ========================================================
-    // 旅伴名單燈箱、暱稱修改與群組同步（無跳窗警告）
+    // 旅伴名單燈箱、暱稱修改與群組同步
     // ========================================================
     async function openCompanionsModal() {
       playClickSound();
@@ -1682,6 +1688,40 @@
       }
     }
 
+    async function cancelLocateItemCoord(itemId) {
+      const item = itineraries.find(i => i.ItemID === itemId);
+      if (!item) return;
+      playClickSound();
+
+      const { cleanNote, meta } = parseMetaFromNote(item.Note);
+      delete meta.lat;
+      delete meta.lon;
+      delete meta.address;
+      delete meta.transit;
+
+      if (editingItinId === itemId) {
+        currentPlaceCoord = null;
+        document.getElementById('selectedCoordBadge').style.display = 'none';
+      }
+
+      const packedNote = Object.keys(meta).length > 0
+        ? `${cleanNote} ||META:${JSON.stringify(meta)}||`.trim()
+        : cleanNote;
+      item.Note = packedNote;
+      renderItinerary();
+
+      await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
+        ItemID: item.ItemID,
+        GroupID: currentGroupId,
+        Day: item.Day,
+        Time: String(item.Time).slice(0, 5),
+        Place: item.Place,
+        Transport: normalizeTransportMode(item.Transport || 'transit'),
+        Note: packedNote,
+        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+      });
+    }
+
     function calcDistanceKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -1747,14 +1787,45 @@
       return null;
     }
 
-    // 大眾運輸接駁步行估算：自動計算起點景點→車站與車站→終點景點的步行分鐘數
-    function calcTransitStationWalkMins(distKm) {
-      if (distKm <= 1.2) {
-        return { walkMins: Math.max(1, Math.round((distKm / 4.5) * 60)), pureWalk: true };
+    // 依路線距離與工具型態估算大眾運輸接駁步行時間與乘車時間
+    function estimateTransitBreakdown(distKm, roadDurationMin) {
+      if (distKm <= 1.1) {
+        const walkMins = Math.max(1, Math.round((distKm / 4.5) * 60));
+        return {
+          vehicleLabel: '步行',
+          totalMins: walkMins,
+          suffix: '（全程步行）'
+        };
       }
-      // 依路線距離估計兩端接駁車站步行時間（市區約 6~10 分，跨區/郊區約 10~16 分）
-      const perEndWalk = distKm > 25 ? 8 : (distKm > 6 ? 6 : 5);
-      return { walkMins: perEndWalk * 2, pureWalk: false };
+
+      let vehicleLabel = '巴士／地鐵';
+      let walkStartMin = 4;
+      let walkEndMin = 4;
+      let rideMins = roadDurationMin * 1.15 + 4;
+
+      if (distKm > 45) {
+        vehicleLabel = '火車／高鐵';
+        walkStartMin = Math.min(18, Math.max(6, Math.round(distKm * 0.06)));
+        walkEndMin = Math.min(18, Math.max(6, Math.round(distKm * 0.06)));
+        rideMins = (distKm / 82) * 60 + 10;
+      } else if (distKm > 12) {
+        vehicleLabel = '火車／客運';
+        walkStartMin = Math.min(14, Math.max(4, Math.round(distKm * 0.35)));
+        walkEndMin = Math.min(14, Math.max(4, Math.round(distKm * 0.35)));
+        rideMins = Math.max(roadDurationMin * 1.1, (distKm / 38) * 60 + 6);
+      } else {
+        vehicleLabel = '地鐵／公車';
+        walkStartMin = Math.min(10, Math.max(3, Math.round(distKm * 0.65)));
+        walkEndMin = Math.min(10, Math.max(3, Math.round(distKm * 0.65)));
+        rideMins = Math.max(roadDurationMin * 1.15, (distKm / 24) * 60 + 4);
+      }
+
+      const walkMins = walkStartMin + walkEndMin;
+      return {
+        vehicleLabel,
+        totalMins: rideMins + walkMins,
+        suffix: `（${vehicleLabel}＋接駁步行約 ${walkMins} 分）`
+      };
     }
 
     function estimateTransitInfo(prevCoord, currCoord, mode) {
@@ -1773,22 +1844,17 @@
 
           if (m === 'walking') {
             estMins = Math.max(metric.durationMin, (dKm / 4.5) * 60);
+            suffix = '（步行）';
           } else if (m === 'motorcycle') {
             estMins = metric.durationMin * 0.92 + 2;
+            suffix = '（機車）';
           } else if (m === 'driving') {
             estMins = metric.durationMin * 1.08 + 2;
+            suffix = '（汽車）';
           } else {
-            const walkInfo = calcTransitStationWalkMins(dKm);
-            if (walkInfo.pureWalk) {
-              estMins = walkInfo.walkMins;
-              suffix = '（全程步行）';
-            } else {
-              const rideMins = dKm > 25
-                ? (dKm / 78) * 60 + 8
-                : metric.durationMin * 1.25 + 5;
-              estMins = rideMins + walkInfo.walkMins;
-              suffix = `（含車站步行約 ${walkInfo.walkMins} 分）`;
-            }
+            const plan = estimateTransitBreakdown(dKm, metric.durationMin);
+            estMins = plan.totalMins;
+            suffix = plan.suffix;
           }
           return formatRoadStats(dKm, estMins, suffix);
         }
@@ -1796,38 +1862,25 @@
         fetchOsrmRoadMetric(prevCoord, currCoord, m);
       }
 
-      let windingFactor = 1.28;
-      let speedKmh = 28;
-      let bufferMin = 6;
-      let suffix = '';
-
       if (m === 'walking') {
-        windingFactor = 1.18;
-        speedKmh = 4.5;
-        bufferMin = 0;
-      } else if (m === 'motorcycle') {
-        windingFactor = 1.24;
-        speedKmh = straightKm > 30 ? 44 : (straightKm > 8 ? 36 : 26);
-        bufferMin = 2;
-      } else if (m === 'driving') {
-        windingFactor = straightKm > 40 ? 1.35 : 1.26;
-        speedKmh = straightKm > 50 ? 68 : (straightKm > 15 ? 46 : 29);
-        bufferMin = 3;
-      } else {
-        windingFactor = straightKm > 40 ? 1.32 : 1.22;
-        const roadKmEst = straightKm * windingFactor;
-        const walkInfo = calcTransitStationWalkMins(roadKmEst);
-        if (walkInfo.pureWalk) {
-          return formatRoadStats(roadKmEst, walkInfo.walkMins, '（全程步行）');
-        }
-        speedKmh = straightKm > 80 ? 78 : (straightKm > 20 ? 36 : 24);
-        bufferMin = 6 + walkInfo.walkMins;
-        suffix = `（含車站步行約 ${walkInfo.walkMins} 分）`;
+        const roadKm = straightKm * 1.18;
+        return formatRoadStats(roadKm, (roadKm / 4.5) * 60, '（步行）');
+      }
+      if (m === 'motorcycle') {
+        const roadKm = straightKm * 1.24;
+        const speedKmh = straightKm > 30 ? 44 : (straightKm > 8 ? 36 : 26);
+        return formatRoadStats(roadKm, (roadKm / speedKmh) * 60 + 2, '（機車）');
+      }
+      if (m === 'driving') {
+        const roadKm = straightKm * (straightKm > 40 ? 1.35 : 1.26);
+        const speedKmh = straightKm > 50 ? 68 : (straightKm > 15 ? 46 : 29);
+        return formatRoadStats(roadKm, (roadKm / speedKmh) * 60 + 3, '（汽車）');
       }
 
-      const roadKm = straightKm * windingFactor;
-      const rawMins = (roadKm / speedKmh) * 60 + bufferMin;
-      return formatRoadStats(roadKm, rawMins, suffix);
+      const roadKm = straightKm * (straightKm > 40 ? 1.32 : 1.22);
+      const fallbackRideMin = (roadKm / (straightKm > 80 ? 78 : (straightKm > 20 ? 36 : 24))) * 60;
+      const plan = estimateTransitBreakdown(roadKm, fallbackRideMin);
+      return formatRoadStats(roadKm, plan.totalMins, plan.suffix);
     }
 
     function toGoogleMapTravelMode(mode) {
@@ -2055,8 +2108,12 @@
     }
 
     function renderItinerary() {
+      if (!selectedDay || selectedDay === 'ALL' || Number(selectedDay) > maxTripDays) {
+        selectedDay = '1';
+      }
+
       const filterBar = document.getElementById('dayFilterBar');
-      let barHtml = `<button onclick="filterDay('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${selectedDay === 'ALL' ? 'bg-[#9C623E] text-white border-[#9C623E]' : 'bg-[#FFFDF9] text-[#6E5B4B] border-[#D5C7B2]'}">全部日期</button>`;
+      let barHtml = '';
       for (let d = 1; d <= maxTripDays; d++) {
         const dStr = String(d);
         const dtStr = getDateForDayNumber(d);
@@ -2065,7 +2122,7 @@
       filterBar.innerHTML = barHtml;
 
       const filtered = itineraries
-        .filter(i => selectedDay === 'ALL' || String(i.Day) === selectedDay)
+        .filter(i => String(i.Day) === selectedDay)
         .sort((a, b) => Number(a.Day) - Number(b.Day) || String(a.Time).localeCompare(String(b.Time)));
 
       const container = document.getElementById('itineraryList');
@@ -2183,15 +2240,20 @@
           : buildGooglePlaceQuery(item.Place, meta);
         const singleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQueryForMap)}`;
         const itemDateStr = getDateForDayNumber(item.Day);
+        const hasCoord = Boolean(meta.lat && meta.lon);
 
         htmlChunks.push(`
           <div class="journal-card rounded-2xl p-4">
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
                   <span class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] text-xs font-bold px-2.5 py-0.5 rounded-lg">Day ${item.Day} · ${formatChineseDate(itemDateStr)}</span>
                   <span class="text-xs font-bold text-[#5C4938]">⏰ ${String(item.Time).slice(0, 5)}</span>
-                  ${(meta.lat && meta.lon) ? `<span class="text-[10px] text-[#6B7B58] bg-[#EBF0E6] px-1.5 py-0.5 rounded">📍 已定位</span>` : ''}
+                  ${hasCoord ? `
+                    <button type="button" onclick="cancelLocateItemCoord('${item.ItemID}')" class="text-[10px] text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-2 py-0.5 rounded font-bold hover:bg-[#F9F4EB] hover:text-red-700 hover:border-red-300 transition">
+                      📍 已定位 · 取消定位
+                    </button>
+                  ` : ''}
                 </div>
 
                 <h4 class="font-bold text-base text-[#4B3D30] break-words">${item.Place}</h4>
