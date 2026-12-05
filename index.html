@@ -15,7 +15,7 @@
       overflow-x: hidden;
     }
 
-    * {
+    *, *::before, *::after {
       font-family: 'UoqMunThenKhung', serif !important;
       box-sizing: border-box;
     }
@@ -63,20 +63,20 @@
 
     .washi-tape {
       position: absolute;
-      top: -7px;
+      top: -9px;
       left: 50%;
       transform: translateX(-50%) rotate(-1.5deg);
       width: 74px;
-      height: 15px;
-      background-color: rgba(181, 146, 114, 0.36);
-      border-left: 1px dashed rgba(138, 108, 82, 0.3);
-      border-right: 1px dashed rgba(138, 108, 82, 0.3);
+      height: 17px;
+      background-color: rgba(181, 146, 114, 0.34);
+      border-left: 1px dashed rgba(138, 108, 82, 0.28);
+      border-right: 1px dashed rgba(138, 108, 82, 0.28);
       pointer-events: none;
-      z-index: 10;
+      z-index: 5;
     }
 
     .washi-tape-green {
-      background-color: rgba(122, 139, 107, 0.34);
+      background-color: rgba(122, 139, 107, 0.32);
       transform: translateX(-50%) rotate(1.8deg);
     }
 
@@ -87,7 +87,7 @@
     .main-tab-active {
       background-color: #8C6447;
       color: #FFFDF9;
-      box-shadow: 0 2px 5px rgba(90, 74, 63, 0.14);
+      box-shadow: 0 2px 6px rgba(90, 74, 63, 0.14);
     }
     .main-tab-inactive {
       background-color: #F2ECE2;
@@ -109,53 +109,61 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="pb-20">
+<body class="pb-24">
 
-  <!-- 頂部緊湊手札導覽列 -->
-  <nav aria-label="旅人手札主導覽" class="sticky top-0 z-30 bg-[#F4EFE8]/95 backdrop-blur-xs border-b-2 border-dashed border-[#DFD5C7] px-3.5 pt-2 pb-2.5">
-    <div class="max-w-lg mx-auto">
-      <!-- 第一列：手札標題 + 旅伴名單 + 更新 + 頭像帳號 -->
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <svg class="w-5 h-5 text-[#8C6447] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-            <path d="M8 7h8M8 11h6"/>
-          </svg>
-          <h1 class="text-lg font-bold tracking-wider text-[#5A4A3F] truncate">旅人手札</h1>
-          <span id="groupStatusText" class="hidden sm:inline text-[11px] text-[#8C7A6B] truncate">連線中...</span>
+  <!-- 頂部固定導覽列（縮減高度與留白，維持原有字級） -->
+  <header class="sticky top-0 z-40 bg-[#F4EFE8]/95 backdrop-blur-sm border-b-2 border-dashed border-[#DFD5C7] px-3.5 pt-2.5 pb-2.5 relative overflow-x-clip">
+    <svg class="w-16 h-16 text-[#B59272]/15 absolute -right-2 -top-2 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="50" cy="50" r="42" stroke-dasharray="4 3"/>
+      <circle cx="50" cy="50" r="34"/>
+      <path d="M10 45 Q 30 38, 50 45 T 90 45" />
+      <path d="M10 55 Q 30 48, 50 55 T 90 55" />
+    </svg>
+
+    <div class="max-w-lg mx-auto relative z-10">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <svg class="w-6 h-6 text-[#8C6447] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <path d="M8 7h8M8 11h6"/>
+            </svg>
+            <h1 class="text-2xl font-bold tracking-wider text-[#5A4A3F] truncate leading-tight">旅人手札</h1>
+          </div>
+          <p id="groupStatusText" class="text-xs text-[#8C7A6B] mt-0.5 truncate leading-snug">正在更新連線中...</p>
         </div>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="openCompanionsModal()" class="bg-[#FFFDF9] border border-[#E3DBD0] text-[#5A4A3F] px-2 py-1 rounded-full text-[11px] font-bold hover:bg-[#F2ECE2]">
-            👥 旅伴
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openCompanionsModal()" class="bg-[#FFFDF9] border border-[#E3DBD0] text-[#5A4A3F] px-2.5 py-1 rounded-full text-xs font-bold shadow-sm hover:bg-[#F2ECE2]">
+            👥 旅伴名單
           </button>
-          <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#E3DBD0] text-[#5A4A3F] px-2 py-1 rounded-full text-[11px] font-bold hover:bg-[#F2ECE2]">
-            🔄 更新
-          </button>
-          <div class="flex items-center gap-1 bg-[#FFFDF9] border border-[#E3DBD0] pl-1 pr-2 py-0.5 rounded-full max-w-[106px]">
+          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#E3DBD0] px-2 py-1 rounded-full shadow-sm max-w-[120px]">
             <img id="userAvatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23F2ECE2'/><text x='16' y='21' text-anchor='middle' font-size='14' fill='%238C6447'>旅</text></svg>" class="w-5 h-5 rounded-full object-cover border border-[#B59272] shrink-0" alt="avatar">
-            <span id="userName" class="text-[11px] font-bold text-[#5A4A3F] truncate">旅人</span>
+            <span id="userName" class="text-xs font-bold text-[#5A4A3F] truncate">旅人</span>
           </div>
         </div>
       </div>
 
       <!-- 試用體驗模式提示橫幅（一對一聊天室開啟時顯示） -->
-      <div id="demoTrialBanner" style="display: none;" class="mt-2 bg-[#FFFDF9] border border-dashed border-[#B59272] rounded-xl px-2.5 py-1.5 text-[11px] text-[#7D6B5D] leading-snug">
-        ✨ <strong class="text-[#8C6447]">試用體驗模式</strong>：目前從一對一聊天室開啟，僅供試用操作，<strong>不會連結群組也不會儲存紀錄</strong>。
+      <div id="demoTrialBanner" style="display: none;" class="mt-2 bg-[#FFFDF9] border border-dashed border-[#B59272] rounded-xl px-3 py-1.5 text-[11px] text-[#7D6B5D] leading-snug">
+        ✨ <strong class="text-[#8C6447]">試用體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
       </div>
 
-      <!-- 第二列：主功能導覽分頁 -->
-      <div class="flex items-center gap-2 mt-2">
-        <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-active">
+      <!-- 兩大主功能分頁 + 右方更新按鈕並排 -->
+      <div class="flex items-stretch gap-2 mt-2">
+        <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active">
           <span>🗺️</span><span>旅程規劃</span>
         </button>
-        <button id="nav-ledger" onclick="switchMainTab('ledger')" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-inactive">
+        <button id="nav-ledger" onclick="switchMainTab('ledger')" class="flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive">
           <span>📒</span><span>旅遊帳本</span>
+        </button>
+        <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#E3DBD0] text-[#5A4A3F] px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm hover:bg-[#F2ECE2] shrink-0 flex items-center justify-center gap-1">
+          <span>🔄</span><span>更新</span>
         </button>
       </div>
     </div>
-  </nav>
+  </header>
 
   <div id="loadingBanner" style="display: none;" class="max-w-lg mx-auto mt-3 px-4">
     <div class="bg-[#F2ECE2] border border-dashed border-[#B59272] text-[#6E5C4F] text-xs py-1.5 px-4 rounded-xl text-center">
@@ -170,14 +178,14 @@
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
-      <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5 mb-5">
+      <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5 mb-5">
         <div class="washi-tape washi-tape-green"></div>
         <div class="space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex flex-col items-start gap-1">
             <h2 class="text-sm font-bold text-[#5A4A3F] whitespace-nowrap">🗓️ 旅程起訖日期</h2>
-            <span id="tripRangeSummary" class="inline-block text-[11px] font-bold text-[#8C6447] bg-[#F2ECE2] px-2 py-0.5 rounded-full"></span>
+            <span id="tripRangeSummary" class="inline-block text-[11px] font-bold text-[#8C6447] bg-[#F2ECE2] px-2.5 py-0.5 rounded-full"></span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="space-y-2">
             <div class="min-w-0">
               <label class="block text-[11px] text-[#8C7A6B] mb-0.5">出發日期</label>
               <input type="date" id="tripStartDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-1.5 text-xs font-medium text-[#5A4A3F] block">
@@ -190,10 +198,10 @@
         </div>
       </div>
 
-      <div id="itinCardBox" class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5 mb-5">
+      <div id="itinCardBox" class="journal-card rounded-2xl px-4 pt-3 pb-3.5 mb-5">
         <div class="washi-tape"></div>
         <button onclick="toggleAccordion('itinFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-          <span id="itinFormTitle" class="flex items-center gap-1.5 text-left text-sm">✒️ 寫入新的旅遊景點與時間</span>
+          <span id="itinFormTitle" class="flex items-center gap-1.5 text-left text-sm sm:text-base">✒️ 寫入新的旅遊景點與時間</span>
           <span id="itinFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
         </button>
 
@@ -235,10 +243,10 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 mb-1.5 px-1">
+      <div class="flex items-center justify-between gap-2 mb-2 px-1">
         <span class="text-xs font-bold text-[#7D6B5D]">📅 旅程總覽</span>
       </div>
-      <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-2"></div>
+      <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
       <div id="itineraryList" class="space-y-3"></div>
     </section>
 
@@ -258,12 +266,13 @@
 
       <!-- 子頁面 A：個人帳本 -->
       <div id="subtab-personal" style="display: block;" class="space-y-4">
+        <!-- 我的旅程預算表：縮減上方留白 -->
         <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5 space-y-2.5">
           <div class="washi-tape washi-tape-green"></div>
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <h2 class="font-bold text-sm sm:text-base text-[#5A4A3F] leading-tight">👛 我的旅程預算表</h2>
-              <p id="personalBudgetSubtitle" class="text-[11px] text-[#8C7A6B]">本群組專屬 · 僅自己可見</p>
+              <h2 class="font-bold text-base text-[#5A4A3F] leading-snug">👛 我的旅程預算表</h2>
+              <p id="personalBudgetSubtitle" class="text-[11px] text-[#8C7A6B] leading-tight">本群組專屬 · 僅自己可見</p>
             </div>
             <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#5A4A3F] px-2.5 py-1 rounded-xl font-bold shrink-0 hover:bg-[#E8E0D4]">
               ✏️ 設定預算
@@ -296,9 +305,9 @@
           </div>
         </div>
 
-        <div id="pExpCardBox" class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5">
+        <div id="pExpCardBox" class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
           <button onclick="toggleAccordion('pExpFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-            <span id="pExpFormTitle" class="text-left text-sm">✒️ 記錄一筆個人花費</span>
+            <span id="pExpFormTitle" class="text-left">✒️ 記錄一筆個人花費</span>
             <span id="pExpFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">收合 ▲</span>
           </button>
           <div id="pExpFormBody" style="display: block;" class="mt-3 space-y-3 pt-2.5 sketch-divider">
@@ -381,10 +390,10 @@
         </div>
 
         <div id="sharedView-list" style="display: block;" class="space-y-4">
-          <div id="expCardBox" class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5">
+          <div id="expCardBox" class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
             <div class="washi-tape"></div>
             <button onclick="toggleAccordion('expFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-              <span id="expFormTitle" class="text-left text-sm">💸 新增一筆共同花費</span>
+              <span id="expFormTitle" class="text-left">💸 新增一筆共同花費</span>
               <span id="expFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
             </button>
             <div id="expFormBody" style="display: none;" class="mt-3 space-y-3 pt-2.5 sketch-divider">
@@ -468,10 +477,10 @@
             </div>
           </div>
 
-          <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5 space-y-2.5">
+          <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="font-bold text-sm sm:text-base text-[#5A4A3F]">📋 管理帳目與明細</h2>
-              <span id="totalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-0.5 rounded-full font-bold">共 0 筆</span>
+              <h2 class="font-bold text-base text-[#5A4A3F]">📋 管理帳目與明細</h2>
+              <span id="totalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-full font-bold">共 0 筆</span>
             </div>
             <input type="text" id="searchExpenseInput" oninput="renderExpenses()" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -491,23 +500,23 @@
         </div>
 
         <div id="sharedView-settle" style="display: none;" class="space-y-4">
-          <div class="journal-card rounded-2xl px-4 pt-3 pb-4 text-center">
+          <div class="journal-card rounded-2xl px-4 pt-3.5 pb-4 text-center">
             <div class="washi-tape washi-tape-green"></div>
             <p class="text-xs text-[#8C7A6B]">本群組共同總花費（折合台幣）</p>
-            <p class="text-3xl font-bold text-[#5A4A3F] mt-0.5">NT$ <span id="grandTotalTWD">0</span></p>
+            <p class="text-3xl font-bold text-[#5A4A3F] mt-1">NT$ <span id="grandTotalTWD">0</span></p>
           </div>
 
-          <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5">
+          <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
             <div class="flex items-center justify-between mb-2.5">
-              <h3 class="font-bold text-sm sm:text-base text-[#5A4A3F]">🤝 目前待結算轉帳建議</h3>
+              <h3 class="font-bold text-base text-[#5A4A3F]">🤝 目前待結算轉帳建議</h3>
               <span class="text-[11px] text-[#6E7D5E] bg-[#EEF2EA] px-2 py-0.5 rounded-full font-bold">已扣除中途還款</span>
             </div>
             <div id="transferPlanList" class="space-y-2.5"></div>
           </div>
 
-          <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5">
+          <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
             <button onclick="toggleAccordion('repayFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-              <span class="text-left text-sm">💵 新增還款紀錄</span>
+              <span class="text-left">💵 新增還款紀錄</span>
               <span id="repayFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
             </button>
             <div id="repayFormBody" style="display: none;" class="mt-3 space-y-3 pt-2.5 sketch-divider">
@@ -546,9 +555,9 @@
             </div>
           </div>
 
-          <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5">
-            <h3 class="font-bold text-sm sm:text-base text-[#5A4A3F] mb-2">📊 旅伴已墊與應付總覽（台幣）</h3>
-            <div id="memberSummaryList" class="space-y-2"></div>
+          <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
+            <h3 class="font-bold text-base text-[#5A4A3F] mb-2.5">📊 旅伴已墊與應付總覽（台幣）</h3>
+            <div id="memberSummaryList" class="space-y-2.5"></div>
           </div>
         </div>
 
@@ -557,187 +566,189 @@
 
   </main>
 
-  <!-- 獨立編輯燈箱（編輯景點 / 個人花費 / 共同帳目） -->
-  <div id="editModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="journal-card rounded-2xl w-full max-w-md px-4 pt-2.5 pb-4 space-y-3 max-h-[86vh] overflow-y-auto my-auto">
-      <div class="washi-tape"></div>
-      <div class="flex items-center justify-between gap-2">
-        <h3 id="editModalTitle" class="font-bold text-sm sm:text-base text-[#5A4A3F] leading-tight">✏️ 編輯內容</h3>
-        <button type="button" onclick="closeEditModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold shrink-0">✕ 取消</button>
-      </div>
+  <!-- 獨立編輯燈箱：外層遮罩負責捲動，內層卡片維持 overflow: visible 讓膠帶完整超出邊框 -->
+  <div id="editModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 overflow-y-auto p-4">
+    <div class="min-h-full flex items-center justify-center py-2">
+      <div class="journal-card rounded-2xl w-full max-w-md px-5 pt-3 pb-4 space-y-2.5">
+        <div class="washi-tape"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="editModalTitle" class="font-bold text-base text-[#5A4A3F] leading-snug">✏️ 編輯內容</h3>
+          <button type="button" onclick="closeEditModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold">✕ 取消</button>
+        </div>
 
-      <!-- 編輯旅遊景點表單 -->
-      <div id="editItinFields" style="display: none;" class="space-y-2.5 pt-2 sketch-divider">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">行程日期</label>
-            <select id="editItinDay" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium text-[#5A4A3F] block"></select>
+        <!-- 編輯旅遊景點表單 -->
+        <div id="editItinFields" style="display: none;" class="space-y-3 pt-2 sketch-divider">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="min-w-0">
+              <label class="block text-xs text-[#8C7A6B] mb-1">行程日期</label>
+              <select id="editItinDay" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium text-[#5A4A3F] block"></select>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs text-[#8C7A6B] mb-1">抵達 / 預計時間</label>
+              <input type="time" id="editItinTime" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+            </div>
+          </div>
+          <div class="relative min-w-0">
+            <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
+            <div class="flex gap-1.5">
+              <input type="text" id="editItinPlace" oninput="handleEditPlaceInput()" placeholder="輸入景點／飯店／車站等" class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+              <button type="button" onclick="searchEditMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
+            </div>
+            <div id="editPlaceSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#DFD5C7] rounded-xl shadow-lg max-h-44 overflow-y-auto divide-y divide-[#F2ECE2]"></div>
+            <p id="editSelectedCoordBadge" style="display: none;" class="text-[11px] text-[#7A8B6B] mt-1 font-medium">📍 已鎖定地圖座標</p>
           </div>
           <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">抵達 / 預計時間</label>
-            <input type="time" id="editItinTime" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+            <label class="block text-xs text-[#8C7A6B] mb-1">手札筆記</label>
+            <div class="relative flex items-start">
+              <textarea id="editItinNote" rows="2" oninput="toggleClearBtn('editItinNote', 'editItinNoteClearBtn')" placeholder="紀錄預約編號、門票資訊或心情隨筆..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]"></textarea>
+              <button id="editItinNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editItinNote', 'editItinNoteClearBtn')" title="清除手札筆記" class="absolute right-2 top-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveEditItineraryModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
+            <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
           </div>
         </div>
-        <div class="relative min-w-0">
-          <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
-          <div class="flex gap-1.5">
-            <input type="text" id="editItinPlace" oninput="handleEditPlaceInput()" placeholder="輸入景點／飯店／車站等" class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
-            <button type="button" onclick="searchEditMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
-          </div>
-          <div id="editPlaceSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#DFD5C7] rounded-xl shadow-lg max-h-44 overflow-y-auto divide-y divide-[#F2ECE2]"></div>
-          <p id="editSelectedCoordBadge" style="display: none;" class="text-[11px] text-[#7A8B6B] mt-1 font-medium">📍 已鎖定地圖座標</p>
-        </div>
-        <div class="min-w-0">
-          <label class="block text-xs text-[#8C7A6B] mb-1">手札筆記</label>
-          <div class="relative flex items-start">
-            <textarea id="editItinNote" rows="2" oninput="toggleClearBtn('editItinNote', 'editItinNoteClearBtn')" placeholder="紀錄預約編號、門票資訊或心情隨筆..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]"></textarea>
-            <button id="editItinNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editItinNote', 'editItinNoteClearBtn')" title="清除手札筆記" class="absolute right-2 top-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-          </div>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="saveEditItineraryModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
-          <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
-        </div>
-      </div>
 
-      <!-- 編輯個人花費表單 -->
-      <div id="editPExpFields" style="display: none;" class="space-y-2.5 pt-2 sketch-divider">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-            <input type="date" id="editPExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-            <input type="text" id="editPExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
-          </div>
-        </div>
-        <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- 編輯個人花費表單 -->
+        <div id="editPExpFields" style="display: none;" class="space-y-3 pt-2 sketch-divider">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">幣別</label>
-              <select id="editPExpCurrency" onchange="updateEditCurrencyRate('editPExp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-medium text-[#5A4A3F]">
-                <option value="TWD">🇹🇼 台幣 (TWD)</option>
-                <option value="JPY">🇯🇵 日圓 (JPY)</option>
-                <option value="KRW">🇰🇷 韓元 (KRW)</option>
-                <option value="CNY">🇨🇳 人民幣 (CNY)</option>
-                <option value="HKD">🇭🇰 港幣 (HKD)</option>
-                <option value="USD">🇺🇸 美金 (USD)</option>
-                <option value="EUR">🇪🇺 歐元 (EUR)</option>
-                <option value="GBP">🇬🇧 英鎊 (GBP)</option>
-                <option value="THB">🇹🇭 泰銖 (THB)</option>
-                <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
-                <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
-                <option value="VND">🇻🇳 越南盾 (VND)</option>
-                <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
-                <option value="AUD">🇦🇺 澳幣 (AUD)</option>
-                <option value="CAD">🇨🇦 加幣 (CAD)</option>
-              </select>
+              <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
+              <input type="date" id="editPExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
             <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">花費金額（原幣）</label>
-              <input type="number" id="editPExpAmount" oninput="updateEditPersonalTwdPreview()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+              <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
+              <input type="text" id="editPExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-            <span>匯率：1 <span id="editPExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editPExpRate" value="1" oninput="updateEditPersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
-            <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editPExpTwdPreview">0</span></span>
+          <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="block text-xs text-[#8C7A6B] mb-1">幣別</label>
+                <select id="editPExpCurrency" onchange="updateEditCurrencyRate('editPExp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-medium text-[#5A4A3F]">
+                  <option value="TWD">🇹🇼 台幣 (TWD)</option>
+                  <option value="JPY">🇯🇵 日圓 (JPY)</option>
+                  <option value="KRW">🇰🇷 韓元 (KRW)</option>
+                  <option value="CNY">🇨🇳 人民幣 (CNY)</option>
+                  <option value="HKD">🇭🇰 港幣 (HKD)</option>
+                  <option value="USD">🇺🇸 美金 (USD)</option>
+                  <option value="EUR">🇪🇺 歐元 (EUR)</option>
+                  <option value="GBP">🇬🇧 英鎊 (GBP)</option>
+                  <option value="THB">🇹🇭 泰銖 (THB)</option>
+                  <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
+                  <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
+                  <option value="VND">🇻🇳 越南盾 (VND)</option>
+                  <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
+                  <option value="AUD">🇦🇺 澳幣 (AUD)</option>
+                  <option value="CAD">🇨🇦 加幣 (CAD)</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs text-[#8C7A6B] mb-1">花費金額（原幣）</label>
+                <input type="number" id="editPExpAmount" oninput="updateEditPersonalTwdPreview()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
+              <span>匯率：1 <span id="editPExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editPExpRate" value="1" oninput="updateEditPersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+              <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editPExpTwdPreview">0</span></span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <label class="block text-xs text-[#8C7A6B] mb-1">備註</label>
+            <div class="relative flex items-center">
+              <input type="text" id="editPExpNote" oninput="toggleClearBtn('editPExpNote', 'editPExpNoteClearBtn')" placeholder="選填" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+              <button id="editPExpNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editPExpNote', 'editPExpNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveEditPersonalExpenseModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
+            <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
           </div>
         </div>
-        <div class="min-w-0">
-          <label class="block text-xs text-[#8C7A6B] mb-1">備註</label>
-          <div class="relative flex items-center">
-            <input type="text" id="editPExpNote" oninput="toggleClearBtn('editPExpNote', 'editPExpNoteClearBtn')" placeholder="選填" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
-            <button id="editPExpNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editPExpNote', 'editPExpNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-          </div>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="saveEditPersonalExpenseModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
-          <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
-        </div>
-      </div>
 
-      <!-- 編輯共同帳目表單 -->
-      <div id="editExpFields" style="display: none;" class="space-y-2.5 pt-2 sketch-divider">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-            <input type="date" id="editExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-            <input type="text" id="editExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
-          </div>
-        </div>
-        <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- 編輯共同帳目表單 -->
+        <div id="editExpFields" style="display: none;" class="space-y-3 pt-2 sketch-divider">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">消費幣別</label>
-              <select id="editExpCurrency" onchange="updateEditCurrencyRate('editExp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-medium text-[#5A4A3F]">
-                <option value="TWD">🇹🇼 台幣 (TWD)</option>
-                <option value="JPY">🇯🇵 日圓 (JPY)</option>
-                <option value="KRW">🇰🇷 韓元 (KRW)</option>
-                <option value="CNY">🇨🇳 人民幣 (CNY)</option>
-                <option value="HKD">🇭🇰 港幣 (HKD)</option>
-                <option value="USD">🇺🇸 美金 (USD)</option>
-                <option value="EUR">🇪🇺 歐元 (EUR)</option>
-                <option value="GBP">🇬🇧 英鎊 (GBP)</option>
-                <option value="THB">🇹🇭 泰銖 (THB)</option>
-                <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
-                <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
-                <option value="VND">🇻🇳 越南盾 (VND)</option>
-                <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
-                <option value="AUD">🇦🇺 澳幣 (AUD)</option>
-                <option value="CAD">🇨🇦 加幣 (CAD)</option>
-              </select>
+              <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
+              <input type="date" id="editExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
             <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">代墊總金額（原幣）</label>
-              <input type="number" id="editExpAmount" oninput="recalcEditSplits()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+              <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
+              <input type="text" id="editExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-            <span>匯率：1 <span id="editExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editExpRate" value="1" oninput="recalcEditSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
-            <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editExpTwdPreview">0</span></span>
-          </div>
-        </div>
-        <div class="min-w-0">
-          <label class="block text-xs text-[#8C7A6B] mb-1">代墊旅伴（誰先付款）</label>
-          <select id="editExpPayer" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm font-medium text-[#5A4A3F]"></select>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs text-[#8C7A6B]">分擔旅伴與金額（原幣）</label>
-            <div class="flex bg-[#F2ECE2] p-0.5 rounded-lg text-xs border border-[#E3DBD0]">
-              <button type="button" id="editModeEqualBtn" onclick="setEditSplitMode('equal')" class="px-2.5 py-1 rounded-md bg-[#8C6447] text-white font-bold">平分金額</button>
-              <button type="button" id="editModeCustomBtn" onclick="setEditSplitMode('custom')" class="px-2.5 py-1 rounded-md text-[#7D6B5D]">各自金額</button>
+          <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="block text-xs text-[#8C7A6B] mb-1">消費幣別</label>
+                <select id="editExpCurrency" onchange="updateEditCurrencyRate('editExp')" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-medium text-[#5A4A3F]">
+                  <option value="TWD">🇹🇼 台幣 (TWD)</option>
+                  <option value="JPY">🇯🇵 日圓 (JPY)</option>
+                  <option value="KRW">🇰🇷 韓元 (KRW)</option>
+                  <option value="CNY">🇨🇳 人民幣 (CNY)</option>
+                  <option value="HKD">🇭🇰 港幣 (HKD)</option>
+                  <option value="USD">🇺🇸 美金 (USD)</option>
+                  <option value="EUR">🇪🇺 歐元 (EUR)</option>
+                  <option value="GBP">🇬🇧 英鎊 (GBP)</option>
+                  <option value="THB">🇹🇭 泰銖 (THB)</option>
+                  <option value="SGD">🇸🇬 新加坡幣 (SGD)</option>
+                  <option value="MYR">🇲🇾 馬來西亞令吉 (MYR)</option>
+                  <option value="VND">🇻🇳 越南盾 (VND)</option>
+                  <option value="PHP">🇵🇭 菲律賓披索 (PHP)</option>
+                  <option value="AUD">🇦🇺 澳幣 (AUD)</option>
+                  <option value="CAD">🇨🇦 加幣 (CAD)</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs text-[#8C7A6B] mb-1">代墊總金額（原幣）</label>
+                <input type="number" id="editExpAmount" oninput="recalcEditSplits()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
+              <span>匯率：1 <span id="editExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editExpRate" value="1" oninput="recalcEditSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+              <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editExpTwdPreview">0</span></span>
             </div>
           </div>
-          <div id="editSplitMembersContainer" class="space-y-2 bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0]"></div>
-          <p id="editSplitWarning" style="display: none;" class="text-xs text-[#A65248] mt-1">⚠️ 各自輸入的金額加總與代墊總金額不符！</p>
-        </div>
-        <div class="min-w-0">
-          <label class="block text-xs text-[#8C7A6B] mb-1">備註</label>
-          <div class="relative flex items-center">
-            <input type="text" id="editExpNote" oninput="toggleClearBtn('editExpNote', 'editExpNoteClearBtn')" placeholder="選填" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
-            <button id="editExpNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editExpNote', 'editExpNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+          <div class="min-w-0">
+            <label class="block text-xs text-[#8C7A6B] mb-1">代墊旅伴（誰先付款）</label>
+            <select id="editExpPayer" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm font-medium text-[#5A4A3F]"></select>
           </div>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="saveEditExpenseModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
-          <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs text-[#8C7A6B]">分擔旅伴與金額（原幣）</label>
+              <div class="flex bg-[#F2ECE2] p-0.5 rounded-lg text-xs border border-[#E3DBD0]">
+                <button type="button" id="editModeEqualBtn" onclick="setEditSplitMode('equal')" class="px-2.5 py-1 rounded-md bg-[#8C6447] text-white font-bold">平分金額</button>
+                <button type="button" id="editModeCustomBtn" onclick="setEditSplitMode('custom')" class="px-2.5 py-1 rounded-md text-[#7D6B5D]">各自金額</button>
+              </div>
+            </div>
+            <div id="editSplitMembersContainer" class="space-y-2 bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0]"></div>
+            <p id="editSplitWarning" style="display: none;" class="text-xs text-[#A65248] mt-1">⚠️ 各自輸入的金額加總與代墊總金額不符！</p>
+          </div>
+          <div class="min-w-0">
+            <label class="block text-xs text-[#8C7A6B] mb-1">備註</label>
+            <div class="relative flex items-center">
+              <input type="text" id="editExpNote" oninput="toggleClearBtn('editExpNote', 'editExpNoteClearBtn')" placeholder="選填" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+              <button id="editExpNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editExpNote', 'editExpNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveEditExpenseModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
+            <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- 旅伴名單與暱稱編輯燈箱 -->
-  <div id="companionsModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="journal-card rounded-2xl w-full max-w-md px-4 pt-2.5 pb-4 space-y-3 max-h-[84vh] flex flex-col my-auto">
+  <div id="companionsModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="journal-card rounded-2xl w-full max-w-md px-5 pt-3 pb-4 space-y-2.5 max-h-[85vh] flex flex-col">
       <div class="washi-tape washi-tape-green"></div>
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="font-bold text-sm sm:text-base text-[#5A4A3F] leading-tight">👥 本群組旅伴名單</h3>
-        <button type="button" onclick="closeCompanionsModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold shrink-0">✕ 關閉</button>
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-[#5A4A3F] leading-snug">👥 本群組旅伴名單</h3>
+        <button type="button" onclick="closeCompanionsModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold">✕ 關閉</button>
       </div>
 
       <div class="flex gap-2">
@@ -756,18 +767,18 @@
   </div>
 
   <!-- 旅人手札自訂燈箱 -->
-  <div id="customModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="journal-card rounded-2xl w-full max-w-sm px-4 pt-2.5 pb-4 space-y-3 my-auto">
+  <div id="customModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="journal-card rounded-2xl w-full max-w-sm px-5 pt-3 pb-4 space-y-3">
       <div class="washi-tape"></div>
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="font-bold text-sm sm:text-base text-[#5A4A3F] leading-tight">📖 旅人手札</h3>
-        <button type="button" onclick="closeCustomModal(null)" class="text-xs text-[#8C7A6B] px-2 py-0.5 shrink-0">✕</button>
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-[#5A4A3F] leading-snug">📖 旅人手札</h3>
+        <button type="button" onclick="closeCustomModal(null)" class="text-xs text-[#8C7A6B] px-2 py-0.5">✕</button>
       </div>
       <p id="customModalMsg" class="text-sm text-[#5A4A3F] leading-relaxed whitespace-pre-line"></p>
       <input id="customModalInput" type="text" style="display: none;" class="w-full bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
       <div class="flex gap-2 justify-end pt-1">
-        <button id="customModalCancelBtn" type="button" onclick="closeCustomModal(null)" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-[#F2ECE2] text-[#7D6B5D]">取消</button>
-        <button id="customModalConfirmBtn" type="button" onclick="confirmCustomModal()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-[#8C6447] text-white">確定</button>
+        <button id="customModalCancelBtn" type="button" onclick="closeCustomModal(null)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#F2ECE2] text-[#7D6B5D]">取消</button>
+        <button id="customModalConfirmBtn" type="button" onclick="confirmCustomModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#8C6447] text-white">確定</button>
       </div>
     </div>
   </div>
@@ -1342,7 +1353,7 @@
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
-          document.getElementById('groupStatusText').innerText = '試用體驗模式';
+          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
         }
 
         if (!isDemoTrialMode && hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
@@ -1379,7 +1390,7 @@
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
-          document.getElementById('groupStatusText').innerText = '試用體驗模式';
+          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
         }
       }
     }
@@ -1698,11 +1709,11 @@
       document.getElementById('tab-ledger').style.display = (tab === 'ledger') ? 'block' : 'none';
 
       document.getElementById('nav-itinerary').className = (tab === 'itinerary')
-        ? 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-active'
-        : 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-inactive';
+        ? 'flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
+        : 'flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
       document.getElementById('nav-ledger').className = (tab === 'ledger')
-        ? 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-active'
-        : 'flex-1 py-1.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 main-tab-inactive';
+        ? 'flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
+        : 'flex-1 py-1.5 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
 
       if (tab === 'ledger') {
         renderPersonalDashboard();
@@ -2434,7 +2445,7 @@
       document.getElementById('editItinFields').style.display = 'block';
       document.getElementById('editPExpFields').style.display = 'none';
       document.getElementById('editExpFields').style.display = 'none';
-      document.getElementById('editModal').style.display = 'flex';
+      document.getElementById('editModal').style.display = 'block';
     }
 
     async function saveEditItineraryModal() {
@@ -2554,7 +2565,7 @@
 
       const container = document.getElementById('itineraryList');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-9 px-4 text-sm text-[#8C7A6B]">這一頁手札還是空白的，點擊上方「✒️ 寫入新的旅遊景點與時間」開始規劃吧！</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-sm text-[#8C7A6B]">這一頁手札還是空白的，點擊上方「✒️ 寫入新的旅遊景點與時間」開始規劃吧！</div>`;
         return;
       }
 
@@ -2782,7 +2793,7 @@
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'block';
       document.getElementById('editExpFields').style.display = 'none';
-      document.getElementById('editModal').style.display = 'flex';
+      document.getElementById('editModal').style.display = 'block';
     }
 
     async function saveEditPersonalExpenseModal() {
@@ -3129,7 +3140,7 @@
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'none';
       document.getElementById('editExpFields').style.display = 'block';
-      document.getElementById('editModal').style.display = 'flex';
+      document.getElementById('editModal').style.display = 'block';
     }
 
     async function saveEditExpenseModal() {
@@ -3300,7 +3311,7 @@
       const container = document.getElementById('expenseList');
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-9 px-4 text-sm text-[#8C7A6B]">找不到符合條件的帳目明細</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-sm text-[#8C7A6B]">找不到符合條件的帳目明細</div>`;
         return;
       }
 
