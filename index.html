@@ -818,7 +818,7 @@
     }
 
     // ========================================================
-    // 日期區間計算輔助函式
+    // 日期區間計算輔助函式（同步寫入 Firestore 供 LINE 聊天室即時比對）
     // ========================================================
     function formatDateStr(dateObj) {
       const y = dateObj.getFullYear();
@@ -853,7 +853,7 @@
       return addDaysToDateStr(base, Math.max(1, Number(dayNum) || 1) - 1);
     }
 
-    function onTripDateRangeChange() {
+    async function onTripDateRangeChange() {
       const startVal = document.getElementById('tripStartDate').value;
       const endVal = document.getElementById('tripEndDate').value;
       if (!startVal) return;
@@ -870,12 +870,12 @@
       if (Number(selectedDay) > maxTripDays) {
         selectedDay = '1';
       }
-      saveTripRangeLocal();
       renderDayOptions();
       renderItinerary();
+      await saveTripRangeLocal();
     }
 
-    function saveTripRangeLocal() {
+    async function saveTripRangeLocal() {
       if (isDemoTrialMode || !currentGroupId) return;
       try {
         localStorage.setItem(`tripRange_${currentGroupId}`, JSON.stringify({
@@ -884,6 +884,14 @@
           days: maxTripDays
         }));
       } catch (e) {}
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      await fsUpsertDoc('trips', `${currentGroupId}_RANGE`, {
+        GroupID: currentGroupId,
+        TripStartDate: tripStartDate,
+        TripEndDate: tripEndDate,
+        UpdatedAt: nowStr
+      });
     }
 
     function loadTripRangeLocal() {
@@ -1225,8 +1233,33 @@
         ]);
 
         const targetGid = String(currentGroupId).trim();
+        const groupTripDocs = allTrips.filter(m => String(m.GroupID || '').trim() === targetGid);
 
-        const groupMembers = allTrips.filter(m => String(m.GroupID || '').trim() === targetGid);
+        // 1. 優先讀取雲端儲存的旅程起訖日期
+        const rangeDoc = groupTripDocs.find(d => d.TripStartDate || d.StartDate);
+        if (rangeDoc) {
+          const cloudStart = String(rangeDoc.TripStartDate || rangeDoc.StartDate).slice(0, 10);
+          const cloudEnd = String(rangeDoc.TripEndDate || rangeDoc.EndDate || cloudStart).slice(0, 10);
+          if (cloudStart && cloudEnd >= cloudStart) {
+            tripStartDate = cloudStart;
+            tripEndDate = cloudEnd;
+            maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
+            document.getElementById('tripStartDate').value = tripStartDate;
+            document.getElementById('tripEndDate').value = tripEndDate;
+            try {
+              localStorage.setItem(`tripRange_${targetGid}`, JSON.stringify({
+                start: tripStartDate,
+                end: tripEndDate,
+                days: maxTripDays
+              }));
+            } catch (e) {}
+          }
+        } else {
+          await saveTripRangeLocal();
+        }
+
+        // 2. 僅將有 UserID 的文件納入旅伴名單（排除 _RANGE 設定文件）
+        const groupMembers = groupTripDocs.filter(m => m.UserID);
         const map = new Map();
         if (currentUser.userId !== 'U_DEMO_1' || groupMembers.length === 0) {
           map.set(currentUser.userId, {
@@ -1270,7 +1303,7 @@
           maxTripDays = highestDay;
           tripEndDate = addDaysToDateStr(tripStartDate, maxTripDays - 1);
           document.getElementById('tripEndDate').value = tripEndDate;
-          saveTripRangeLocal();
+          await saveTripRangeLocal();
         }
 
         renderDayOptions();
