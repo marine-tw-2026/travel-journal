@@ -123,14 +123,19 @@
             👥 旅伴名單
           </button>
           <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[120px]">
-            <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
+            <img id="userAvatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23EFE6D5'/><text x='16' y='21' text-anchor='middle' font-size='14' fill='%239C623E'>旅</text></svg>" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
             <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
           </div>
         </div>
       </div>
 
+      <!-- 試用體驗模式提示橫幅（一對一聊天室開啟時顯示） -->
+      <div id="demoTrialBanner" style="display: none;" class="mt-3 bg-[#FFFDF9]/90 border border-dashed border-[#C49A6C] rounded-xl px-3 py-2 text-[11px] text-[#7D6855] leading-relaxed">
+        ✨ <strong class="text-[#9C623E]">試用體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
+      </div>
+
       <!-- 兩大主功能分頁 + 右方更新按鈕並排 -->
-      <div class="flex items-stretch gap-2 mt-5">
+      <div class="flex items-stretch gap-2 mt-4">
         <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active">
           <span>🗺️</span><span>旅程規劃</span>
         </button>
@@ -250,7 +255,7 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <div class="min-w-0">
               <h2 class="font-bold text-base text-[#4B3D30]">👛 我的旅程預算表</h2>
-              <p class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見</p>
+              <p id="personalBudgetSubtitle" class="text-[11px] text-[#7D6855]">本群組專屬 · 僅自己可見</p>
             </div>
             <button type="button" onclick="editPersonalBudget()" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-3 py-1.5 rounded-xl font-bold shrink-0 hover:bg-[#E5D9C5]">
               ✏️ 設定預算
@@ -422,7 +427,7 @@
               <div class="min-w-0">
                 <div class="flex items-center justify-between gap-2 mb-1">
                   <label class="text-xs text-[#6E5B4B]">代墊旅伴（誰先付款）</label>
-                  <button type="button" onclick="addManualMember()" class="text-xs text-[#9C623E] font-bold underline">+ 新增旅伴（同步群組全部成員）</button>
+                  <button type="button" onclick="addManualMember()" class="text-xs text-[#9C623E] font-bold underline">+ 新增旅伴</button>
                 </div>
                 <select id="expPayer" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm font-medium"></select>
               </div>
@@ -436,7 +441,7 @@
                   </div>
                 </div>
                 <div id="splitMembersContainer" class="space-y-2 bg-[#F9F4EB] p-3 rounded-xl border border-[#D5C7B2]"></div>
-                <p id="splitWarning" style="display: none;" class="text-xs text-red-700 mt-1">⚠️ 各自輸入的金額加總與代墊總金額不符！</p>
+                <p id="splitWarning" style="display: none;" class="text-xs text-[#9E473E] mt-1">⚠️ 各自輸入的金額加總與代墊總金額不符！</p>
               </div>
 
               <div class="min-w-0">
@@ -554,7 +559,7 @@
       </div>
 
       <div class="flex gap-2">
-        <button type="button" onclick="syncAllGroupMembersNow()" class="flex-1 bg-[#6B7B58] text-white py-2 rounded-xl text-xs font-bold shadow-sm hover:bg-[#596848]">
+        <button id="syncGroupMembersBtn" type="button" onclick="syncAllGroupMembersNow()" class="flex-1 bg-[#6B7B58] text-white py-2 rounded-xl text-xs font-bold shadow-sm hover:bg-[#596848]">
           🔄 同步群組所有成員
         </button>
         <button type="button" onclick="addManualCompanionFromModal()" class="px-3 bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] py-2 rounded-xl text-xs font-bold">
@@ -589,6 +594,7 @@
     // ========================================================
     // 【重要設定區】LINE LIFF、雲端資料庫、GAS 與 Google 地圖設定
     // ========================================================
+    const DEFAULT_AVATAR_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23EFE6D5'/><text x='16' y='21' text-anchor='middle' font-size='14' fill='%239C623E'>旅</text></svg>";
     const LIFF_ID = '2012988888-9vryrOKH';
     const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
@@ -624,7 +630,8 @@
 
     let currentGroupId = '';
     let hasExplicitGroupId = false;
-    let currentUser = { userId: 'U_DEMO_1', displayName: '我 (旅人)', pictureUrl: '' };
+    let isDemoTrialMode = true;
+    let currentUser = { userId: 'U_DEMO_1', displayName: '我 (體驗旅人)', pictureUrl: DEFAULT_AVATAR_SVG };
     let members = [];
     let itineraries = [];
     let expenses = [];
@@ -655,7 +662,7 @@
     const osrmInFlight = new Set();
 
     // ========================================================
-    // 雲端資料存取輔助函式
+    // 雲端資料存取輔助函式（試用體驗模式下自動攔截，不讀寫雲端）
     // ========================================================
     function toFirestoreFields(obj) {
       const fields = {};
@@ -693,6 +700,7 @@
     }
 
     async function fsListDocs(collectionName) {
+      if (isDemoTrialMode) return [];
       const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
       const res = await fetch(url, {
         cache: 'no-store',
@@ -708,6 +716,7 @@
     }
 
     async function fsUpsertDoc(collectionName, docId, payload) {
+      if (isDemoTrialMode) return null;
       const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
       const res = await fetch(url, {
         method: 'PATCH',
@@ -722,9 +731,24 @@
     }
 
     async function fsDeleteDoc(collectionName, docId) {
-      if (!docId) return;
+      if (isDemoTrialMode || !docId) return;
       const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
       await fetch(url, { method: 'DELETE' });
+    }
+
+    function applyDemoTrialUiState() {
+      const banner = document.getElementById('demoTrialBanner');
+      const pSub = document.getElementById('personalBudgetSubtitle');
+      const syncBtn = document.getElementById('syncGroupMembersBtn');
+      if (banner) banner.style.display = isDemoTrialMode ? 'block' : 'none';
+      if (pSub) {
+        pSub.innerText = isDemoTrialMode
+          ? '試用體驗模式 · 不會儲存紀錄'
+          : '本群組專屬 · 僅自己可見';
+      }
+      if (syncBtn) {
+        syncBtn.style.display = isDemoTrialMode ? 'none' : 'block';
+      }
     }
 
     function openJournalModal({ message, isPrompt = false, defaultValue = '', showCancel = true }) {
@@ -838,7 +862,7 @@
     }
 
     function saveTripRangeLocal() {
-      if (!currentGroupId) return;
+      if (isDemoTrialMode || !currentGroupId) return;
       try {
         localStorage.setItem(`tripRange_${currentGroupId}`, JSON.stringify({
           start: tripStartDate,
@@ -853,7 +877,7 @@
       tripStartDate = today;
       tripEndDate = addDaysToDateStr(today, 2);
       maxTripDays = 3;
-      if (currentGroupId) {
+      if (!isDemoTrialMode && currentGroupId) {
         try {
           const raw = localStorage.getItem(`tripRange_${currentGroupId}`);
           if (raw) {
@@ -901,6 +925,7 @@
           ? { ...m, DisplayName: finalName, PictureUrl: finalPic, CustomNickname: isCustom }
           : m);
       }
+      if (isDemoTrialMode) return;
       const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
       await fsUpsertDoc('trips', `${currentGroupId}_${userId}`, {
         GroupID: currentGroupId,
@@ -913,7 +938,7 @@
     }
 
     async function triggerGasSyncAllGroupMembers() {
-      if (!GAS_WEBAPP_URL || !currentGroupId) return;
+      if (isDemoTrialMode || !GAS_WEBAPP_URL || !currentGroupId) return;
       if (!String(currentGroupId).startsWith('C') && !String(currentGroupId).startsWith('R')) return;
       try {
         const url = `${GAS_WEBAPP_URL}?action=syncMembers&groupId=${encodeURIComponent(currentGroupId)}`;
@@ -993,7 +1018,7 @@
     }
 
     // ========================================================
-    // 初始化與生命週期（每群組各自獨立手札）
+    // 初始化與生命週期（群組各自獨立手札；一對一入口僅試用體驗）
     // ========================================================
     window.onload = async function () {
       const today = formatDateStr(new Date());
@@ -1019,13 +1044,14 @@
       renderAllViews();
 
       await initLiff();
+      applyDemoTrialUiState();
       loadTripRangeLocal();
       renderDayOptions();
       await fetchExchangeRates();
       await triggerGasSyncAllGroupMembers();
       await loadAllData();
 
-      if (grpExpParam && currentGroupId) {
+      if (!isDemoTrialMode && grpExpParam && currentGroupId) {
         const senderId = extractParamFromUrlOrState('senderId') || currentUser.userId;
         const senderName = extractParamFromUrlOrState('senderName') || currentUser.displayName;
         const recorded = await recordQuickSharedExpense({
@@ -1041,6 +1067,14 @@
 
     async function manualRefreshData() {
       playClickSound();
+      if (isDemoTrialMode) {
+        await openJournalModal({
+          message: '目前為「試用體驗模式」，所有資料僅暫存於本頁體驗，不會同步至任何群組或雲端資料庫。',
+          isPrompt: false,
+          showCancel: false
+        });
+        return;
+      }
       await triggerGasSyncAllGroupMembers();
       await loadAllData();
     }
@@ -1058,31 +1092,38 @@
         currentUser = {
           userId: profile.userId,
           displayName: profile.displayName,
-          pictureUrl: profile.pictureUrl || 'https://via.placeholder.com/32'
+          pictureUrl: profile.pictureUrl || DEFAULT_AVATAR_SVG
         };
         document.getElementById('userName').innerText = currentUser.displayName;
         document.getElementById('userAvatar').src = currentUser.pictureUrl;
 
         const context = liff.getContext();
-        if (queryGroupId) {
-          currentGroupId = queryGroupId;
+        const validQueryGroup = (queryGroupId && !queryGroupId.startsWith('PERSONAL_')) ? queryGroupId : '';
+
+        if (validQueryGroup) {
+          currentGroupId = validQueryGroup;
           hasExplicitGroupId = true;
+          isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.groupId) {
           currentGroupId = context.groupId;
           hasExplicitGroupId = true;
+          isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
           hasExplicitGroupId = true;
+          isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
-          currentGroupId = 'PERSONAL_' + currentUser.userId;
+          // 一對一聊天室入口：不連結任何群組，純試用體驗且不寫入雲端
+          currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '個人專屬手札（於群組點開可進入該群組手札）';
+          isDemoTrialMode = true;
+          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
         }
 
-        if (hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
+        if (!isDemoTrialMode && hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
           const allTrips = await fsListDocs('trips');
           const existingMe = allTrips.find(d =>
             String(d.GroupID || '').trim() === String(currentGroupId).trim() &&
@@ -1106,14 +1147,17 @@
           });
         }
       } catch (err) {
-        if (queryGroupId) {
-          currentGroupId = queryGroupId;
+        const validQueryGroup = (queryGroupId && !queryGroupId.startsWith('PERSONAL_')) ? queryGroupId : '';
+        if (validQueryGroup) {
+          currentGroupId = validQueryGroup;
           hasExplicitGroupId = true;
+          isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
-          currentGroupId = 'LOCAL_DEMO_GROUP';
+          currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
-          document.getElementById('groupStatusText').innerText = '獨立手札模式';
+          isDemoTrialMode = true;
+          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
         }
       }
     }
@@ -1134,6 +1178,28 @@
     }
 
     async function loadAllData() {
+      if (isDemoTrialMode) {
+        if (members.length === 0) {
+          members = [
+            {
+              UserID: currentUser.userId,
+              DisplayName: currentUser.displayName,
+              PictureUrl: currentUser.pictureUrl,
+              CustomNickname: false
+            },
+            {
+              UserID: 'TRIAL_FRIEND_1',
+              DisplayName: '體驗旅伴A',
+              PictureUrl: '',
+              CustomNickname: true
+            }
+          ];
+        }
+        renderDayOptions();
+        renderAllViews();
+        return;
+      }
+
       document.getElementById('loadingBanner').style.display = 'block';
       try {
         const [allTrips, allItin, allExp, allRepay, allPExp, allBudgets] = await Promise.all([
@@ -1144,40 +1210,6 @@
           fsListDocs('personalExpenses'),
           fsListDocs('budgets')
         ]);
-
-        if (!hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
-          const myGroupIds = new Set();
-          allTrips.forEach(m => {
-            if (String(m.UserID || '').trim() === String(currentUser.userId).trim() && m.GroupID) {
-              const gid = String(m.GroupID).trim();
-              if (gid.startsWith('C') || gid.startsWith('R')) myGroupIds.add(gid);
-            }
-          });
-          allExp.forEach(e => {
-            if (String(e.PayerID || '').trim() === String(currentUser.userId).trim() && e.GroupID) {
-              const gid = String(e.GroupID).trim();
-              if (gid.startsWith('C') || gid.startsWith('R')) myGroupIds.add(gid);
-            }
-          });
-
-          if (myGroupIds.size > 0) {
-            const candidates = Array.from(myGroupIds).map(gid => {
-              const latestTrip = allTrips
-                .filter(m => String(m.GroupID || '').trim() === gid)
-                .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')))[0];
-              const latestExp = allExp
-                .filter(e => String(e.GroupID || '').trim() === gid)
-                .sort((a, b) => String(b.UpdatedAt || '').localeCompare(String(a.UpdatedAt || '')))[0];
-              const t1 = latestTrip ? String(latestTrip.UpdatedAt || '') : '';
-              const t2 = latestExp ? String(latestExp.UpdatedAt || '') : '';
-              return { gid, latestAt: t1 > t2 ? t1 : t2 };
-            }).sort((a, b) => b.latestAt.localeCompare(a.latestAt));
-
-            currentGroupId = candidates[0].gid;
-            loadTripRangeLocal();
-            document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
-          }
-        }
 
         const targetGid = String(currentGroupId).trim();
 
@@ -1259,7 +1291,7 @@
       if (statusEl) statusEl.style.display = 'none';
       renderCompanionsModalList();
       document.getElementById('companionsModal').style.display = 'flex';
-      if (GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
+      if (!isDemoTrialMode && GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
         await triggerGasSyncAllGroupMembers();
         await loadAllData();
       }
@@ -1275,14 +1307,14 @@
       if (!container) return;
 
       if (members.length === 0) {
-        container.innerHTML = `<div class="text-center py-6 text-xs text-[#7D6855]">目前尚未載入旅伴成員，請點擊上方「同步群組所有成員」或「手動新增」。</div>`;
+        container.innerHTML = `<div class="text-center py-6 text-xs text-[#7D6855]">目前尚未載入旅伴成員，請點擊上方按鈕新增。</div>`;
         return;
       }
 
       container.innerHTML = members.map(m => {
         const isMe = String(m.UserID) === String(currentUser.userId);
-        const isManual = String(m.UserID).startsWith('MANUAL_');
-        const tagText = isMe ? '你自己' : (isManual ? '手動新增' : '群組成員');
+        const isManual = String(m.UserID).startsWith('MANUAL_') || String(m.UserID).startsWith('TRIAL_');
+        const tagText = isMe ? '你自己' : (isDemoTrialMode ? '體驗旅伴' : (isManual ? '手動新增' : '群組成員'));
         const avatarHtml = m.PictureUrl
           ? `<img src="${m.PictureUrl}" class="w-8 h-8 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">`
           : `<div class="w-8 h-8 rounded-full bg-[#EFE6D5] border border-[#C49A6C] flex items-center justify-center text-xs font-bold text-[#9C623E] shrink-0">${String(m.DisplayName || '旅').slice(0, 1)}</div>`;
@@ -1345,6 +1377,7 @@
     }
 
     async function syncAllGroupMembersNow() {
+      if (isDemoTrialMode) return;
       playClickSound();
       const statusEl = document.getElementById('companionsSyncStatus');
       if (statusEl) {
@@ -1787,7 +1820,6 @@
       return null;
     }
 
-    // 依路線距離與工具型態估算大眾運輸接駁步行時間與乘車時間
     function estimateTransitBreakdown(distKm, roadDurationMin) {
       if (distKm <= 1.1) {
         const walkMins = Math.max(1, Math.round((distKm / 4.5) * 60));
@@ -2250,7 +2282,7 @@
                   <span class="bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] text-xs font-bold px-2.5 py-0.5 rounded-lg">Day ${item.Day} · ${formatChineseDate(itemDateStr)}</span>
                   <span class="text-xs font-bold text-[#5C4938]">⏰ ${String(item.Time).slice(0, 5)}</span>
                   ${hasCoord ? `
-                    <button type="button" onclick="cancelLocateItemCoord('${item.ItemID}')" class="text-[10px] text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-2 py-0.5 rounded font-bold hover:bg-[#F9F4EB] hover:text-red-700 hover:border-red-300 transition">
+                    <button type="button" onclick="cancelLocateItemCoord('${item.ItemID}')" class="text-[10px] text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-2 py-0.5 rounded font-bold hover:bg-[#F9F4EB] hover:text-[#9E473E] hover:border-[#C99A93] transition">
                       📍 已定位 · 取消定位
                     </button>
                   ` : ''}
@@ -2267,7 +2299,7 @@
 
               <div class="flex flex-col gap-1.5 shrink-0">
                 <button onclick="startEditItinerary('${item.ItemID}')" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-lg hover:bg-[#E2D6C3]">✏️ 編輯</button>
-                <button onclick="deleteItinerary('${item.ItemID}')" class="text-xs bg-[#F9F4EB] text-[#A89882] px-2.5 py-1 rounded-lg hover:text-red-600">✕ 刪除</button>
+                <button onclick="deleteItinerary('${item.ItemID}')" class="text-xs bg-[#F9F4EB] text-[#A89882] px-2.5 py-1 rounded-lg hover:text-[#9E473E]">✕ 刪除</button>
               </div>
             </div>
           </div>
@@ -2284,7 +2316,7 @@
     }
 
     // ========================================================
-    // 分頁 2A：個人帳本
+    // 分頁 2A：個人帳本（超支顯示低飽和暗調復古磚紅 #A65248 / #9E473E）
     // ========================================================
     function updatePersonalTwdPreview() {
       const amt = parseFloat(document.getElementById('pExpAmount').value) || 0;
@@ -2294,7 +2326,9 @@
 
     async function editPersonalBudget() {
       const input = await openJournalModal({
-        message: '請設定你這趟旅程在本群組的個人總預算（台幣 TWD）：',
+        message: isDemoTrialMode
+          ? '請設定試用體驗的個人總預算（台幣 TWD，不會儲存至雲端）：'
+          : '請設定你這趟旅程在本群組的個人總預算（台幣 TWD）：',
         isPrompt: true,
         defaultValue: String(personalBudgetTWD || 30000),
         showCancel: true
@@ -2440,13 +2474,14 @@
         pctEl.innerText = `已使用預算 ${Math.round((totalSpent / personalBudgetTWD) * 100)}%`;
 
         if (diff >= 0) {
-          bar.className = pct > 85 ? 'bg-amber-600 h-full transition-all duration-500' : 'bg-[#6B7B58] h-full transition-all duration-500';
+          bar.className = pct > 85 ? 'bg-[#C48A47] h-full transition-all duration-500' : 'bg-[#6B7B58] h-full transition-all duration-500';
           gapEl.innerText = `剩餘預算：NT$ ${diff.toLocaleString()}`;
           gapEl.className = 'text-xs font-bold text-[#6B7B58]';
         } else {
-          bar.className = 'bg-red-600 h-full transition-all duration-500';
+          // 手札復古暗調磚紅色（低飽和、暗亮度）
+          bar.className = 'bg-[#A65248] h-full transition-all duration-500';
           gapEl.innerText = `⚠️ 超出預算：NT$ ${Math.abs(diff).toLocaleString()}`;
-          gapEl.className = 'text-xs font-bold text-red-700';
+          gapEl.className = 'text-xs font-bold text-[#9E473E]';
         }
       }
 
@@ -2468,7 +2503,7 @@
             ${item.Currency !== 'TWD' ? `<p class="text-[11px] text-[#7D6855]">≈ NT$ ${Number(item.TWDAmount).toLocaleString()}</p>` : ''}
             <div class="flex justify-end gap-1.5 mt-1.5">
               <button onclick="startEditPersonalExpense('${item.PExpID}')" class="text-[11px] bg-[#EFE6D5] text-[#6E5B4B] px-2 py-0.5 rounded">✏️ 編輯</button>
-              <button onclick="deletePersonalExpense('${item.PExpID}')" class="text-[11px] bg-[#F9F4EB] text-[#A89882] px-2 py-0.5 rounded hover:text-red-600">✕ 刪除</button>
+              <button onclick="deletePersonalExpense('${item.PExpID}')" class="text-[11px] bg-[#F9F4EB] text-[#A89882] px-2 py-0.5 rounded hover:text-[#9E473E]">✕ 刪除</button>
             </div>
           </div>
         </div>
@@ -2510,13 +2545,13 @@
 
     async function addManualMember() {
       playClickSound();
-      if (GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
+      if (!isDemoTrialMode && GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
         await triggerGasSyncAllGroupMembers();
         await loadAllData();
       }
 
       const name = await openJournalModal({
-        message: `已將群組中目前收錄的 ${members.length} 位旅伴加入平分。\n若還需額外手動新增旅伴，請輸入名字（直接按取消則保留目前全體名單）：`,
+        message: `目前已收錄 ${members.length} 位旅伴加入平分。\n若還需額外手動新增旅伴，請輸入名字（直接按取消則保留目前名單）：`,
         isPrompt: true,
         defaultValue: '',
         showCancel: true
@@ -2773,7 +2808,7 @@
               <span>編輯時間：${String(item.UpdatedAt || '').slice(0, 16)}</span>
               <div class="flex gap-2 shrink-0">
                 <button onclick="startEditExpense('${item.ExpenseID}')" class="bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-0.5 rounded font-bold">✏️ 編輯</button>
-                <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#F9F4EB] text-[#A89882] px-2.5 py-0.5 rounded hover:text-red-600">✕ 刪除</button>
+                <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#F9F4EB] text-[#A89882] px-2.5 py-0.5 rounded hover:text-[#9E473E]">✕ 刪除</button>
               </div>
             </div>
           </div>
@@ -2932,7 +2967,7 @@
               <span class="text-[#6B7B58] font-bold ml-1">NT$ ${Number(r.TWDAmount).toLocaleString()}</span>
               ${r.Note ? `<span class="text-[#7D6855] ml-1">(${r.Note})</span>` : ''}
             </div>
-            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89882] hover:text-red-600 shrink-0">✕</button>
+            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89882] hover:text-[#9E473E] shrink-0">✕</button>
           </div>
         `).join('');
       }
