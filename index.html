@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>旅人手札｜復古旅遊札記與共同帳本</title>
+  <title>旅人手札｜復古旅遊札記</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
@@ -132,7 +132,7 @@
       <!-- 兩大主功能分頁 -->
       <div class="grid grid-cols-2 gap-3 mt-5">
         <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active">
-          <span>🗺️</span><span>旅遊行程</span>
+          <span>🗺️</span><span>旅程規劃</span>
         </button>
         <button id="nav-ledger" onclick="switchMainTab('ledger')" class="py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive">
           <span>📒</span><span>旅遊帳本</span>
@@ -150,7 +150,7 @@
   <main class="max-w-lg mx-auto px-4 mt-6">
 
     <!-- ==========================================
-         主分頁 1：旅遊行程
+         主分頁 1：旅程規劃
     =========================================== -->
     <section id="tab-itinerary" style="display: block;">
 
@@ -210,7 +210,7 @@
 
           <div class="flex gap-2">
             <button id="itinSubmitBtn" onclick="submitItinerary()" class="flex-1 bg-[#9C623E] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#855131] transition">
-              📌 貼入旅遊行程表
+              📌 貼入旅程規劃表
             </button>
             <button id="itinCancelEditBtn" style="display: none;" onclick="cancelEditItinerary()" class="px-4 bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] font-bold py-2.5 rounded-xl shrink-0">
               取消
@@ -220,7 +220,7 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 mb-2 px-1">
-        <span class="text-xs font-bold text-[#6E5B4B]">📅 旅遊行程總覽</span>
+        <span class="text-xs font-bold text-[#6E5B4B]">📅 旅程總覽</span>
       </div>
       <div id="dayFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
       <div id="itineraryList" class="space-y-3"></div>
@@ -1243,7 +1243,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅遊行程
+    // 分頁 1：旅程規劃
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -1397,7 +1397,7 @@
       if (!places || places.length === 0) {
         let statusNote = '查無座標結果。';
         if (!GOOGLE_MAPS_API_KEY) {
-          statusNote = '尚未填入 GOOGLE_MAPS_API_KEY，且開源地圖查無此地點。';
+          statusNote = '目前地圖查無此地點。';
         } else if (lastGoogleMapsStatus && lastGoogleMapsStatus !== 'ZERO_RESULTS') {
           statusNote = `Google 地圖回傳狀態：${lastGoogleMapsStatus}（請檢查 API Key 權限、帳單與網域限制）。`;
         }
@@ -1405,7 +1405,7 @@
         box.innerHTML = `
           <div class="p-3 space-y-2 text-xs text-[#6E5B4B]">
             <p class="font-bold text-[#4B3D30]">⚠️ ${statusNote}</p>
-            <p class="text-[11px] text-[#7D6855]">不影響排程：你可直接保留名稱存入手札，或先開啟 Google 地圖確認。</p>
+            <p class="text-[11px] text-[#7D6855]">不影響排程：直接保留名稱存入手札，或先開啟 Google 地圖確認。</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="useRawPlaceNameDirectly()" class="bg-[#9C623E] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">
                 ✍️ 直接用「${q.replace(/'/g, "\\'")}」排行程
