@@ -267,7 +267,7 @@
             </div>
             <div class="flex flex-wrap justify-between items-center gap-1 mt-2">
               <span id="pBudgetPercent" class="text-xs text-[#7D6855]">尚未設定預算</span>
-              <span id="pBudgetGap" class="text-xs font-bold text-[#6B7B58]">預算落差：NT$ 0</span>
+              <span id="pBudgetGap" class="text-xs font-bold text-[#6B7B58]">剩餘預算：NT$ 0</span>
             </div>
           </div>
 
@@ -1699,14 +1699,14 @@
       return 'transit';
     }
 
-    function formatRoadStats(roadKm, totalMins) {
+    function formatRoadStats(roadKm, totalMins, extraSuffix = '') {
       const safeKm = Math.max(0.05, Number(roadKm) || 0);
       const mins = Math.max(1, Math.round(totalMins));
       const distStr = safeKm < 1 ? `${Math.round(safeKm * 1000)} m` : `${safeKm.toFixed(1)} km`;
       const timeStr = mins >= 60
         ? `${Math.floor(mins / 60)} 小時 ${mins % 60} 分`
         : `${mins} 分鐘`;
-      return `${distStr} · 約 ${timeStr}`;
+      return `${distStr} · 約 ${timeStr}${extraSuffix}`;
     }
 
     function getOsrmCacheKey(prevCoord, currCoord, mode) {
@@ -1747,6 +1747,16 @@
       return null;
     }
 
+    // 大眾運輸接駁步行估算：自動計算起點景點→車站與車站→終點景點的步行分鐘數
+    function calcTransitStationWalkMins(distKm) {
+      if (distKm <= 1.2) {
+        return { walkMins: Math.max(1, Math.round((distKm / 4.5) * 60)), pureWalk: true };
+      }
+      // 依路線距離估計兩端接駁車站步行時間（市區約 6~10 分，跨區/郊區約 10~16 分）
+      const perEndWalk = distKm > 25 ? 8 : (distKm > 6 ? 6 : 5);
+      return { walkMins: perEndWalk * 2, pureWalk: false };
+    }
+
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const m = normalizeTransportMode(mode);
@@ -1759,6 +1769,7 @@
         if (metric && metric.distanceKm > 0) {
           const dKm = metric.distanceKm;
           let estMins = metric.durationMin;
+          let suffix = '';
 
           if (m === 'walking') {
             estMins = Math.max(metric.durationMin, (dKm / 4.5) * 60);
@@ -1767,15 +1778,19 @@
           } else if (m === 'driving') {
             estMins = metric.durationMin * 1.08 + 2;
           } else {
-            if (dKm <= 1.2) {
-              estMins = (dKm / 4.5) * 60;
-            } else if (dKm <= 25) {
-              estMins = metric.durationMin * 1.35 + 8;
+            const walkInfo = calcTransitStationWalkMins(dKm);
+            if (walkInfo.pureWalk) {
+              estMins = walkInfo.walkMins;
+              suffix = '（全程步行）';
             } else {
-              estMins = (dKm / 78) * 60 + 14;
+              const rideMins = dKm > 25
+                ? (dKm / 78) * 60 + 8
+                : metric.durationMin * 1.25 + 5;
+              estMins = rideMins + walkInfo.walkMins;
+              suffix = `（含車站步行約 ${walkInfo.walkMins} 分）`;
             }
           }
-          return formatRoadStats(dKm, estMins);
+          return formatRoadStats(dKm, estMins, suffix);
         }
       } else {
         fetchOsrmRoadMetric(prevCoord, currCoord, m);
@@ -1784,6 +1799,7 @@
       let windingFactor = 1.28;
       let speedKmh = 28;
       let bufferMin = 6;
+      let suffix = '';
 
       if (m === 'walking') {
         windingFactor = 1.18;
@@ -1799,13 +1815,19 @@
         bufferMin = 3;
       } else {
         windingFactor = straightKm > 40 ? 1.32 : 1.22;
+        const roadKmEst = straightKm * windingFactor;
+        const walkInfo = calcTransitStationWalkMins(roadKmEst);
+        if (walkInfo.pureWalk) {
+          return formatRoadStats(roadKmEst, walkInfo.walkMins, '（全程步行）');
+        }
         speedKmh = straightKm > 80 ? 78 : (straightKm > 20 ? 36 : 24);
-        bufferMin = 8;
+        bufferMin = 6 + walkInfo.walkMins;
+        suffix = `（含車站步行約 ${walkInfo.walkMins} 分）`;
       }
 
       const roadKm = straightKm * windingFactor;
       const rawMins = (roadKm / speedKmh) * 60 + bufferMin;
-      return formatRoadStats(roadKm, rawMins);
+      return formatRoadStats(roadKm, rawMins, suffix);
     }
 
     function toGoogleMapTravelMode(mode) {
@@ -2347,7 +2369,7 @@
       if (personalBudgetTWD <= 0) {
         bar.style.width = '0%';
         pctEl.innerText = '尚未設定預算（點擊右上角設定）';
-        gapEl.innerText = '預算落差：尚未設定';
+        gapEl.innerText = '剩餘預算：尚未設定';
         gapEl.className = 'text-xs font-bold text-[#7D6855]';
       } else {
         const pct = Math.min(100, Math.round((totalSpent / personalBudgetTWD) * 100));
