@@ -9,22 +9,36 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=UoqMunThenKhung&display=swap');
 
+    html {
+      font-size: 16.5px;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+
     * {
       font-family: 'UoqMunThenKhung', serif !important;
       box-sizing: border-box;
     }
 
-    html, body {
+    body {
       max-width: 100vw;
       overflow-x: hidden;
-    }
-
-    body {
       background-color: #F9F4EB;
       background-image: radial-gradient(#D5C7B2 1px, transparent 1px);
       background-size: 18px 18px;
       color: #4B3D30;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 字體微幅放大後維持既有版面節奏，不撐爆窄螢幕 */
+    .text-\[10px\] {
+      font-size: 0.7rem !important;
+      line-height: 1rem !important;
+    }
+
+    .text-\[11px\] {
+      font-size: 0.75rem !important;
+      line-height: 1.05rem !important;
     }
 
     input[type="date"],
@@ -1116,7 +1130,6 @@
           isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
-          // 一對一聊天室入口：不連結任何群組，純試用體驗且不寫入雲端
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
@@ -2324,11 +2337,11 @@
                 ${meta.address ? `<p class="text-[11px] text-[#7D6855] mt-0.5 truncate">📌 ${meta.address}</p>` : ''}
                 ${cleanNote ? `<p class="text-xs text-[#6E5B4B] mt-1.5 bg-[#F9F4EB] border-l-2 border-[#C49A6C] pl-2.5 py-1 break-words">📝 ${cleanNote}</p>` : ''}
 
-                <div class="flex flex-wrap items-center gap-2 mt-3">
-                  <a href="${singleMapUrl}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-3 py-1 rounded-xl hover:bg-[#DFE7D6]">
-                    📍 在 GOOGLE 地圖查看
+                <div class="flex flex-wrap items-center gap-1.5 mt-3">
+                  <a href="${singleMapUrl}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-2.5 py-1 rounded-xl hover:bg-[#DFE7D6] whitespace-nowrap shrink-0">
+                    📍 Google地圖查看
                   </a>
-                  <button type="button" onclick="toggleItemLocateStatus('${item.ItemID}', ${hasCoord})" class="inline-flex items-center gap-1 text-xs font-bold text-[#A64B42] bg-[#FDECEC] border border-[#E8B7B2] px-3 py-1 rounded-xl hover:bg-[#FADADB] transition">
+                  <button type="button" onclick="toggleItemLocateStatus('${item.ItemID}', ${hasCoord})" class="inline-flex items-center gap-1 text-xs font-bold text-[#A64B42] bg-[#FDECEC] border border-[#E8B7B2] px-2.5 py-1 rounded-xl hover:bg-[#FADADB] transition whitespace-nowrap shrink-0">
                     ${locateBtnText}
                   </button>
                 </div>
