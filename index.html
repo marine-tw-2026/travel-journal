@@ -1116,6 +1116,7 @@
           isDemoTrialMode = false;
           document.getElementById('groupStatusText').innerText = `聊天室手札（${currentGroupId.slice(0, 8)}...）`;
         } else {
+          // 一對一聊天室入口：不連結任何群組，純試用體驗且不寫入雲端
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
@@ -1489,7 +1490,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃（含精準步行時間計算優化）
+    // 分頁 1：旅程規劃
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -1772,7 +1773,7 @@
     }
 
     function formatRoadStats(roadKm, totalMins, extraSuffix = '') {
-      const safeKm = Math.max(0.03, Number(roadKm) || 0);
+      const safeKm = Math.max(0.02, Number(roadKm) || 0);
       const mins = Math.max(1, Math.round(totalMins));
       const distStr = safeKm < 1 ? `${Math.round(safeKm * 1000)} m` : `${safeKm.toFixed(1)} km`;
       const timeStr = mins >= 60
@@ -1781,34 +1782,10 @@
       return `${distStr} · 約 ${timeStr}${extraSuffix}`;
     }
 
-    /**
-     * 計算更貼近實際旅遊步行的時間（分鐘）
-     * - 短程 (<= 1.5 km)：約 4.5 km/h（75 m/分），少數路口停等
-     * - 中程 (1.5 ~ 5 km)：約 4.2 km/h（70 m/分），加入約 10% 號誌與人行道緩衝
-     * - 長程 (> 5 km)：約 3.8 km/h（63.3 m/分），加入約 15% 號誌／休息與路線起伏緩衝
-     */
-    function calcRealisticWalkingMinutes(walkKm) {
-      const dKm = Math.max(0.03, Number(walkKm) || 0);
-      let speedKmh = 4.5;
-      let bufferFactor = 1.05;
-
-      if (dKm > 5) {
-        speedKmh = 3.8;
-        bufferFactor = 1.15;
-      } else if (dKm > 1.5) {
-        speedKmh = 4.2;
-        bufferFactor = 1.10;
-      }
-
-      const rawMins = (dKm / speedKmh) * 60 * bufferFactor;
-      const signalBufferMin = dKm < 0.25 ? 0 : (dKm <= 1.5 ? 1 : Math.min(8, Math.round(dKm * 0.8)));
-      return Math.max(1, Math.round(rawMins + signalBufferMin));
-    }
-
     function getOsrmCacheKey(prevCoord, currCoord, mode) {
       const m = normalizeTransportMode(mode);
       const profile = m === 'walking' ? 'foot' : 'driving';
-      return `v2:${profile}:${prevCoord.lat.toFixed(5)},${prevCoord.lon.toFixed(5)}->${currCoord.lat.toFixed(5)},${currCoord.lon.toFixed(5)}`;
+      return `${profile}:${prevCoord.lat.toFixed(4)},${prevCoord.lon.toFixed(4)}->${currCoord.lat.toFixed(4)},${currCoord.lon.toFixed(4)}`;
     }
 
     async function fetchOsrmRoadMetric(prevCoord, currCoord, mode) {
@@ -1821,11 +1798,8 @@
       const profile = m === 'walking' ? 'foot' : 'driving';
       const url = `https://router.project-osrm.org/route/v1/${profile}/${prevCoord.lon},${prevCoord.lat};${currCoord.lon},${currCoord.lat}?overview=false`;
 
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timerId = controller ? setTimeout(() => controller.abort(), 5000) : null;
-
       try {
-        const res = await fetch(url, controller ? { signal: controller.signal } : {});
+        const res = await fetch(url);
         if (!res.ok) throw new Error('OSRM failed');
         const data = await res.json();
         if (data && data.code === 'Ok' && data.routes && data.routes[0]) {
@@ -1841,7 +1815,6 @@
       } catch (e) {
         osrmRouteCache.set(key, null);
       } finally {
-        if (timerId) clearTimeout(timerId);
         osrmInFlight.delete(key);
       }
       return null;
@@ -1849,9 +1822,10 @@
 
     function estimateTransitBreakdown(distKm, roadDurationMin) {
       if (distKm <= 1.1) {
+        const walkMins = Math.max(1, Math.round((distKm / 4.8) * 60));
         return {
           vehicleLabel: '步行',
-          totalMins: calcRealisticWalkingMinutes(distKm),
+          totalMins: walkMins,
           suffix: '（全程步行）'
         };
       }
@@ -1886,11 +1860,47 @@
       };
     }
 
+    function computeWalkingDistanceAndMinutes(straightKm, osrmDistanceKm) {
+      const walkSpeedKmh = 4.8; // 一般旅人步行速度約 4.8 km/h（每公里約 12.5 分鐘）
+      const fallbackKm = straightKm < 0.08 ? straightKm * 1.12 : straightKm * 1.18;
+
+      if (typeof osrmDistanceKm === 'number' && osrmDistanceKm > 0) {
+        // 若兩點直線距離很近（如相鄰景點 < 80m），避免 OSRM 把節點跳到遠處道路
+        if (straightKm < 0.08) {
+          const mins = Math.max(1, Math.round((fallbackKm / walkSpeedKmh) * 60));
+          return { distanceKm: fallbackKm, totalMins: mins };
+        }
+        // 若 OSRM 距離明顯大於直線距離（> 1.65 倍），做平滑修正避免繞路膨脹
+        const ratio = osrmDistanceKm / Math.max(0.01, straightKm);
+        const adjustedKm = ratio > 1.65
+          ? (osrmDistanceKm * 0.45 + fallbackKm * 0.55)
+          : osrmDistanceKm;
+        const mins = Math.max(1, Math.round((adjustedKm / walkSpeedKmh) * 60));
+        return { distanceKm: adjustedKm, totalMins: mins };
+      }
+
+      const mins = Math.max(1, Math.round((fallbackKm / walkSpeedKmh) * 60));
+      return { distanceKm: fallbackKm, totalMins: mins };
+    }
+
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const m = normalizeTransportMode(mode);
       const straightKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon);
-      if (straightKm < 0.03) return '30 m · 約 1 分鐘';
+      if (straightKm < 0.025) return '25 m · 約 1 分鐘';
+
+      if (m === 'walking') {
+        const cacheKey = getOsrmCacheKey(prevCoord, currCoord, m);
+        let osrmDist = null;
+        if (osrmRouteCache.has(cacheKey)) {
+          const metric = osrmRouteCache.get(cacheKey);
+          if (metric && metric.distanceKm > 0) osrmDist = metric.distanceKm;
+        } else {
+          fetchOsrmRoadMetric(prevCoord, currCoord, m);
+        }
+        const walkPlan = computeWalkingDistanceAndMinutes(straightKm, osrmDist);
+        return formatRoadStats(walkPlan.distanceKm, walkPlan.totalMins, '（步行）');
+      }
 
       const cacheKey = getOsrmCacheKey(prevCoord, currCoord, m);
       if (osrmRouteCache.has(cacheKey)) {
@@ -1900,10 +1910,7 @@
           let estMins = metric.durationMin;
           let suffix = '';
 
-          if (m === 'walking') {
-            estMins = calcRealisticWalkingMinutes(dKm);
-            suffix = '（步行）';
-          } else if (m === 'motorcycle') {
+          if (m === 'motorcycle') {
             estMins = metric.durationMin * 0.92 + 2;
             suffix = '（機車）';
           } else if (m === 'driving') {
@@ -1920,11 +1927,6 @@
         fetchOsrmRoadMetric(prevCoord, currCoord, m);
       }
 
-      if (m === 'walking') {
-        const walkFactor = straightKm > 3 ? 1.32 : (straightKm > 0.8 ? 1.25 : 1.18);
-        const roadKm = straightKm * walkFactor;
-        return formatRoadStats(roadKm, calcRealisticWalkingMinutes(roadKm), '（步行）');
-      }
       if (m === 'motorcycle') {
         const roadKm = straightKm * 1.24;
         const speedKmh = straightKm > 30 ? 44 : (straightKm > 8 ? 36 : 26);
@@ -2269,7 +2271,7 @@
                     id="transit-input-${item.ItemID}"
                     type="text"
                     value="${customTransitVal.replace(/"/g, '&quot;')}"
-                    placeholder="${autoEstText || '輸入距離與時間，例如：3.2 km · 約 15 分鐘'}"
+                    placeholder="${autoEstText || '輸入距離與時間，例如：350 m · 約 5 分鐘（步行）'}"
                     onkeydown="if(event.key==='Enter'){saveCustomTransitTime('${item.ItemID}', this.value);}"
                     class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-lg px-2.5 py-1 text-xs font-bold text-[#4B3D30]"
                   >
