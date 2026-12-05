@@ -122,23 +122,23 @@
           <button type="button" onclick="openCompanionsModal()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
             👥 旅伴名單
           </button>
-          <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
-            🔄 更新
-          </button>
-          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[115px]">
+          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[120px]">
             <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
             <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
           </div>
         </div>
       </div>
 
-      <!-- 兩大主功能分頁 -->
-      <div class="grid grid-cols-2 gap-3 mt-5">
-        <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active">
+      <!-- 兩大主功能分頁 + 右方更新按鈕並排 -->
+      <div class="flex items-stretch gap-2 mt-5">
+        <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active">
           <span>🗺️</span><span>旅程規劃</span>
         </button>
-        <button id="nav-ledger" onclick="switchMainTab('ledger')" class="py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive">
+        <button id="nav-ledger" onclick="switchMainTab('ledger')" class="flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive">
           <span>📒</span><span>旅遊帳本</span>
+        </button>
+        <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-3 py-2.5 rounded-2xl text-xs font-bold shadow-sm hover:bg-[#F9F4EB] shrink-0 flex items-center justify-center gap-1">
+          <span>🔄</span><span>更新</span>
         </button>
       </div>
     </div>
@@ -549,10 +549,7 @@
     <div class="journal-card rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[85vh] flex flex-col">
       <div class="washi-tape washi-tape-green"></div>
       <div class="flex items-center justify-between pt-1">
-        <div>
-          <h3 class="font-bold text-base text-[#9C623E]">👥 本群組旅伴名單</h3>
-          <p class="text-[11px] text-[#7D6855]">共同花費會自動將以下全體旅伴列入平分，也可隨時修改暱稱</p>
-        </div>
+        <h3 class="font-bold text-base text-[#9C623E]">👥 本群組旅伴名單</h3>
         <button type="button" onclick="closeCompanionsModal()" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-lg font-bold">✕ 關閉</button>
       </div>
 
@@ -1387,11 +1384,11 @@
       document.getElementById('tab-ledger').style.display = (tab === 'ledger') ? 'block' : 'none';
 
       document.getElementById('nav-itinerary').className = (tab === 'itinerary')
-        ? 'py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
-        : 'py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
+        ? 'flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
+        : 'flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
       document.getElementById('nav-ledger').className = (tab === 'ledger')
-        ? 'py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
-        : 'py-2.5 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
+        ? 'flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-active'
+        : 'flex-1 py-2.5 px-2 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-1.5 main-tab-inactive';
 
       if (tab === 'ledger') {
         renderPersonalDashboard();
