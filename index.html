@@ -562,6 +562,8 @@
         </button>
       </div>
 
+      <p id="companionsSyncStatus" style="display: none;" class="text-[11px] text-[#6B7B58] bg-[#EBF0E6] border border-[#C5D1B8] px-3 py-1.5 rounded-xl text-center font-bold"></p>
+
       <div id="companionsModalList" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
     </div>
   </div>
@@ -649,6 +651,8 @@
     let currentPlaceCoord = null;
     let searchDebounceTimer = null;
     let modalResolver = null;
+    const osrmRouteCache = new Map();
+    const osrmInFlight = new Set();
 
     // ========================================================
     // 雲端資料存取輔助函式
@@ -1241,10 +1245,12 @@
     }
 
     // ========================================================
-    // 旅伴名單燈箱、暱稱修改與群組全體同步
+    // 旅伴名單燈箱、暱稱修改與群組同步（無跳窗警告）
     // ========================================================
     async function openCompanionsModal() {
       playClickSound();
+      const statusEl = document.getElementById('companionsSyncStatus');
+      if (statusEl) statusEl.style.display = 'none';
       renderCompanionsModalList();
       document.getElementById('companionsModal').style.display = 'flex';
       if (GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
@@ -1334,21 +1340,21 @@
 
     async function syncAllGroupMembersNow() {
       playClickSound();
-      if (!GAS_WEBAPP_URL) {
-        await openJournalModal({
-          message: '尚未在程式碼設定區填入 GAS_WEBAPP_URL！\n請將 Google Apps Script 部署後的網址填入後即可一鍵拉取群組所有成員。',
-          isPrompt: false,
-          showCancel: false
-        });
-        return;
+      const statusEl = document.getElementById('companionsSyncStatus');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.innerText = '🔄 正在同步最新旅伴名單...';
       }
-      await triggerGasSyncAllGroupMembers();
+
+      if (GAS_WEBAPP_URL) {
+        await triggerGasSyncAllGroupMembers();
+      }
       await loadAllData();
-      await openJournalModal({
-        message: `已同步完成！目前共 ${members.length} 位旅伴加入平分名單。`,
-        isPrompt: false,
-        showCancel: false
-      });
+
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.innerText = `✅ 已更新完成，目前共 ${members.length} 位旅伴`;
+      }
     }
 
     async function addManualCompanionFromModal() {
@@ -1445,7 +1451,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃（含景點間通勤時間手動輸入）
+    // 分頁 1：旅程規劃（優先精準自動預估時間與距離 + 可選手動編輯）
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -1693,19 +1699,95 @@
       return 'transit';
     }
 
+    function formatRoadStats(roadKm, totalMins) {
+      const safeKm = Math.max(0.05, Number(roadKm) || 0);
+      const mins = Math.max(1, Math.round(totalMins));
+      const distStr = safeKm < 1 ? `${Math.round(safeKm * 1000)} m` : `${safeKm.toFixed(1)} km`;
+      const timeStr = mins >= 60
+        ? `${Math.floor(mins / 60)} 小時 ${mins % 60} 分`
+        : `${mins} 分鐘`;
+      return `${distStr} · 約 ${timeStr}`;
+    }
+
+    function getOsrmCacheKey(prevCoord, currCoord, mode) {
+      const m = normalizeTransportMode(mode);
+      const profile = m === 'walking' ? 'foot' : 'driving';
+      return `${profile}:${prevCoord.lat.toFixed(4)},${prevCoord.lon.toFixed(4)}->${currCoord.lat.toFixed(4)},${currCoord.lon.toFixed(4)}`;
+    }
+
+    async function fetchOsrmRoadMetric(prevCoord, currCoord, mode) {
+      const key = getOsrmCacheKey(prevCoord, currCoord, mode);
+      if (osrmRouteCache.has(key)) return osrmRouteCache.get(key);
+      if (osrmInFlight.has(key)) return null;
+
+      osrmInFlight.add(key);
+      const m = normalizeTransportMode(mode);
+      const profile = m === 'walking' ? 'foot' : 'driving';
+      const url = `https://router.project-osrm.org/route/v1/${profile}/${prevCoord.lon},${prevCoord.lat};${currCoord.lon},${currCoord.lat}?overview=false`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('OSRM failed');
+        const data = await res.json();
+        if (data && data.code === 'Ok' && data.routes && data.routes[0]) {
+          const r = data.routes[0];
+          const metric = {
+            distanceKm: r.distance / 1000,
+            durationMin: r.duration / 60
+          };
+          osrmRouteCache.set(key, metric);
+          renderItinerary();
+          return metric;
+        }
+      } catch (e) {
+        osrmRouteCache.set(key, null);
+      } finally {
+        osrmInFlight.delete(key);
+      }
+      return null;
+    }
+
     function estimateTransitInfo(prevCoord, currCoord, mode) {
       if (!prevCoord || !currCoord) return '';
       const m = normalizeTransportMode(mode);
       const straightKm = calcDistanceKm(prevCoord.lat, prevCoord.lon, currCoord.lat, currCoord.lon);
-      if (straightKm < 0.03) return '約 1 分鐘（約 30 m）';
+      if (straightKm < 0.03) return '30 m · 約 1 分鐘';
+
+      const cacheKey = getOsrmCacheKey(prevCoord, currCoord, m);
+      if (osrmRouteCache.has(cacheKey)) {
+        const metric = osrmRouteCache.get(cacheKey);
+        if (metric && metric.distanceKm > 0) {
+          const dKm = metric.distanceKm;
+          let estMins = metric.durationMin;
+
+          if (m === 'walking') {
+            estMins = Math.max(metric.durationMin, (dKm / 4.5) * 60);
+          } else if (m === 'motorcycle') {
+            estMins = metric.durationMin * 0.92 + 2;
+          } else if (m === 'driving') {
+            estMins = metric.durationMin * 1.08 + 2;
+          } else {
+            if (dKm <= 1.2) {
+              estMins = (dKm / 4.5) * 60;
+            } else if (dKm <= 25) {
+              estMins = metric.durationMin * 1.35 + 8;
+            } else {
+              estMins = (dKm / 78) * 60 + 14;
+            }
+          }
+          return formatRoadStats(dKm, estMins);
+        }
+      } else {
+        fetchOsrmRoadMetric(prevCoord, currCoord, m);
+      }
 
       let windingFactor = 1.28;
       let speedKmh = 28;
       let bufferMin = 6;
 
       if (m === 'walking') {
-        windingFactor = 1.16;
-        speedKmh = 4.6;
+        windingFactor = 1.18;
+        speedKmh = 4.5;
         bufferMin = 0;
       } else if (m === 'motorcycle') {
         windingFactor = 1.24;
@@ -1717,18 +1799,13 @@
         bufferMin = 3;
       } else {
         windingFactor = straightKm > 40 ? 1.32 : 1.22;
-        speedKmh = straightKm > 80 ? 76 : (straightKm > 20 ? 36 : 24);
+        speedKmh = straightKm > 80 ? 78 : (straightKm > 20 ? 36 : 24);
         bufferMin = 8;
       }
 
-      const roadKm = Number((straightKm * windingFactor).toFixed(1));
+      const roadKm = straightKm * windingFactor;
       const rawMins = (roadKm / speedKmh) * 60 + bufferMin;
-      const totalMins = Math.max(1, Math.round(rawMins));
-      const distStr = roadKm < 1 ? `${Math.round(roadKm * 1000)} m` : `${roadKm.toFixed(1)} km`;
-      const timeStr = totalMins >= 60
-        ? `${Math.floor(totalMins / 60)} 小時 ${totalMins % 60} 分`
-        : `${totalMins} 分鐘`;
-      return `${distStr} · 約 ${timeStr}`;
+      return formatRoadStats(roadKm, rawMins);
     }
 
     function toGoogleMapTravelMode(mode) {
@@ -1758,16 +1835,29 @@
       return { cleanNote, meta };
     }
 
+    function toggleTransitEditor(itemId, showEditor) {
+      playClickSound();
+      const displayBox = document.getElementById(`transit-display-${itemId}`);
+      const editorBox = document.getElementById(`transit-editor-${itemId}`);
+      if (!displayBox || !editorBox) return;
+
+      displayBox.style.display = showEditor ? 'none' : 'flex';
+      editorBox.style.display = showEditor ? 'flex' : 'none';
+
+      if (showEditor) {
+        const inputEl = document.getElementById(`transit-input-${itemId}`);
+        if (inputEl) setTimeout(() => inputEl.focus(), 30);
+      }
+    }
+
     async function saveCustomTransitTime(targetItemId, rawInput) {
       const idx = itineraries.findIndex(i => i.ItemID === targetItemId);
       if (idx === -1) return;
 
+      playClickSound();
       const trimmed = String(rawInput || '').trim();
       const item = itineraries[idx];
       const { cleanNote, meta } = parseMetaFromNote(item.Note);
-
-      const currentCustom = String(meta.customTransit || '').trim();
-      if (currentCustom === trimmed) return;
 
       if (trimmed) {
         meta.customTransit = trimmed;
@@ -1779,6 +1869,7 @@
         ? `${cleanNote} ||META:${JSON.stringify(meta)}||`.trim()
         : cleanNote;
       item.Note = packedNote;
+      renderItinerary();
 
       await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
         ItemID: item.ItemID,
@@ -1975,7 +2066,17 @@
           const autoEstText = hasBothCoords
             ? estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, mode)
             : '';
-          const customTransitVal = String(meta.customTransit || '');
+          const customTransitVal = String(meta.customTransit || '').trim();
+          const hasCustom = Boolean(customTransitVal);
+
+          const primaryDisplayText = hasCustom
+            ? customTransitVal
+            : (autoEstText || '尚未鎖定兩點座標');
+          const badgeTagHtml = hasCustom
+            ? `<span class="text-[10px] bg-[#EFE6D5] text-[#6E5B4B] border border-[#D5C7B2] px-1.5 py-0.5 rounded shrink-0">自訂</span>`
+            : (autoEstText
+              ? `<span class="text-[10px] bg-[#EBF0E6] text-[#6B7B58] border border-[#C5D1B8] px-1.5 py-0.5 rounded shrink-0">自動估算</span>`
+              : '');
 
           const originQuery = (prevMeta.lat && prevMeta.lon)
             ? `${prevMeta.lat},${prevMeta.lon}`
@@ -1987,13 +2088,13 @@
           const routeMapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originQuery)}&destination=${encodeURIComponent(destQuery)}&travelmode=${toGoogleMapTravelMode(mode)}`;
 
           let missingCoordHint = '';
-          if (!hasBothCoords && !customTransitVal) {
+          if (!hasBothCoords) {
             const targetMissingId = !(prevMeta.lat && prevMeta.lon) ? prevItem.ItemID : item.ItemID;
             const missingPlaceName = !(prevMeta.lat && prevMeta.lon) ? prevItem.Place : item.Place;
             missingCoordHint = `
-              <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5 pt-1.5 border-t border-dashed border-[#D5C7B2]">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-dashed border-[#D5C7B2]">
                 <span class="text-[11px] text-[#7D6855]">⚠️ 「${missingPlaceName}」尚未鎖定座標</span>
-                <button type="button" onclick="autoLocateItemCoord('${targetMissingId}')" class="text-[11px] bg-[#EFE6D5] text-[#9C623E] font-bold px-2 py-0.5 rounded-md underline">📍 定位計算距離與時間</button>
+                <button type="button" onclick="autoLocateItemCoord('${targetMissingId}')" class="text-[11px] bg-[#EFE6D5] text-[#9C623E] font-bold px-2 py-0.5 rounded-md underline">📍 自動定位計算距離與時間</button>
               </div>
             `;
           }
@@ -2003,31 +2104,54 @@
               <div class="absolute left-3.5 top-0 bottom-0 border-l-2 border-dashed border-[#C49A6C]"></div>
               <div class="bg-[#F3ECE0] border border-dashed border-[#C49A6C] rounded-2xl p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-[11px] font-bold text-[#6E5B4B]">🧭 交通方式</span>
                   <select onchange="changeLegTransport('${item.ItemID}', this.value)" class="bg-[#FFFDF9] border border-[#C49A6C] rounded-lg px-2 py-1 text-xs font-bold text-[#4B3D30]">
                     <option value="transit" ${mode === 'transit' ? 'selected' : ''}>🚆 大眾運輸</option>
                     <option value="driving" ${mode === 'driving' ? 'selected' : ''}>🚗 開車</option>
                     <option value="motorcycle" ${mode === 'motorcycle' ? 'selected' : ''}>🛵 騎車</option>
                     <option value="walking" ${mode === 'walking' ? 'selected' : ''}>🚶 步行</option>
                   </select>
-                </div>
 
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <label class="flex items-center gap-1.5 text-xs font-bold text-[#9C623E] flex-1 min-w-0">
-                    <span class="shrink-0">⏱️ 通勤時間：</span>
-                    <input
-                      type="text"
-                      value="${customTransitVal.replace(/"/g, '&quot;')}"
-                      placeholder="${autoEstText || '手動輸入，例如：20 分鐘'}"
-                      onblur="saveCustomTransitTime('${item.ItemID}', this.value)"
-                      onkeydown="if(event.key==='Enter'){this.blur();}"
-                      class="flex-1 min-w-0 bg-[#FFFDF9] border border-[#C49A6C] rounded-lg px-2.5 py-1 text-xs font-bold text-[#4B3D30]"
-                    >
-                  </label>
                   <a href="${routeMapUrl}" target="_blank" class="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#6B7B58] px-2.5 py-1 rounded-lg shadow-sm hover:bg-[#596848] shrink-0">
                     🗺️ 兩點路線導航
                   </a>
                 </div>
+
+                <!-- 優先顯示精準自動預估時間與距離 + 手動編輯按鈕 -->
+                <div id="transit-display-${item.ItemID}" style="display: flex;" class="items-center justify-between gap-2 bg-[#FFFDF9] border border-[#DFD3C0] rounded-xl px-2.5 py-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span class="text-xs font-bold text-[#9C623E]">⏱️ ${primaryDisplayText}</span>
+                    ${badgeTagHtml}
+                  </div>
+                  <button type="button" onclick="toggleTransitEditor('${item.ItemID}', true)" class="text-[11px] bg-[#EFE6D5] text-[#6E5B4B] px-2 py-0.5 rounded-lg font-bold shrink-0 hover:bg-[#E2D6C3]">
+                    ✏️ 手動編輯
+                  </button>
+                </div>
+
+                <!-- 點擊手動編輯後才展開的輸入框 -->
+                <div id="transit-editor-${item.ItemID}" style="display: none;" class="flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-[#FFFDF9] border border-[#C49A6C] rounded-xl p-2">
+                  <input
+                    id="transit-input-${item.ItemID}"
+                    type="text"
+                    value="${customTransitVal.replace(/"/g, '&quot;')}"
+                    placeholder="${autoEstText || '輸入距離與時間，例如：3.2 km · 約 15 分鐘'}"
+                    onkeydown="if(event.key==='Enter'){saveCustomTransitTime('${item.ItemID}', this.value);}"
+                    class="flex-1 min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-lg px-2.5 py-1 text-xs font-bold text-[#4B3D30]"
+                  >
+                  <div class="flex items-center justify-end gap-1.5 shrink-0">
+                    <button type="button" onclick="saveCustomTransitTime('${item.ItemID}', document.getElementById('transit-input-${item.ItemID}').value)" class="text-[11px] bg-[#9C623E] text-white px-2.5 py-1 rounded-lg font-bold">
+                      儲存
+                    </button>
+                    ${hasCustom ? `
+                      <button type="button" onclick="saveCustomTransitTime('${item.ItemID}', '')" class="text-[11px] bg-[#EBF0E6] text-[#6B7B58] border border-[#C5D1B8] px-2 py-1 rounded-lg font-bold">
+                        恢復自動
+                      </button>
+                    ` : ''}
+                    <button type="button" onclick="toggleTransitEditor('${item.ItemID}', false)" class="text-[11px] bg-[#EFE6D5] text-[#6E5B4B] px-2 py-1 rounded-lg font-bold">
+                      取消
+                    </button>
+                  </div>
+                </div>
+
                 ${missingCoordHint}
               </div>
             </div>
