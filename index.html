@@ -119,10 +119,13 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openCompanionsModal()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
+            👥 旅伴名單
+          </button>
           <button type="button" onclick="manualRefreshData()" class="bg-[#FFFDF9] border border-[#D5C7B2] text-[#9C623E] px-2.5 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#F9F4EB]">
             🔄 更新
           </button>
-          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[130px]">
+          <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#D5C7B2] px-2.5 py-1.5 rounded-full shadow-sm max-w-[115px]">
             <img id="userAvatar" src="https://via.placeholder.com/32" class="w-6 h-6 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">
             <span id="userName" class="text-xs font-bold text-[#5C4938] truncate">旅人</span>
           </div>
@@ -417,9 +420,9 @@
               </div>
 
               <div class="min-w-0">
-                <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center justify-between gap-2 mb-1">
                   <label class="text-xs text-[#6E5B4B]">代墊旅伴（誰先付款）</label>
-                  <button type="button" onclick="addManualMember()" class="text-xs text-[#9C623E] font-bold underline">+ 新增旅伴</button>
+                  <button type="button" onclick="addManualMember()" class="text-xs text-[#9C623E] font-bold underline">+ 新增旅伴（同步群組全部成員）</button>
                 </div>
                 <select id="expPayer" class="w-full min-w-0 bg-[#F9F4EB] border border-[#D5C7B2] rounded-xl px-3 py-2 text-sm font-medium"></select>
               </div>
@@ -541,6 +544,31 @@
 
   </main>
 
+  <!-- 旅伴名單與暱稱編輯燈箱 -->
+  <div id="companionsModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="journal-card rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="washi-tape washi-tape-green"></div>
+      <div class="flex items-center justify-between pt-1">
+        <div>
+          <h3 class="font-bold text-base text-[#9C623E]">👥 本群組旅伴名單</h3>
+          <p class="text-[11px] text-[#7D6855]">共同花費會自動將以下全體旅伴列入平分，也可隨時修改暱稱</p>
+        </div>
+        <button type="button" onclick="closeCompanionsModal()" class="text-xs bg-[#EFE6D5] text-[#6E5B4B] px-2.5 py-1 rounded-lg font-bold">✕ 關閉</button>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="syncAllGroupMembersNow()" class="flex-1 bg-[#6B7B58] text-white py-2 rounded-xl text-xs font-bold shadow-sm hover:bg-[#596848]">
+          🔄 同步群組所有成員
+        </button>
+        <button type="button" onclick="addManualCompanionFromModal()" class="px-3 bg-[#EFE6D5] border border-[#D5C7B2] text-[#9C623E] py-2 rounded-xl text-xs font-bold">
+          + 手動新增
+        </button>
+      </div>
+
+      <div id="companionsModalList" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+    </div>
+  </div>
+
   <!-- 旅人手札自訂燈箱 -->
   <div id="customModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
     <div class="journal-card rounded-2xl w-full max-w-sm p-5 space-y-4">
@@ -560,12 +588,13 @@
 
   <script>
     // ========================================================
-    // 【重要設定區】LINE LIFF、雲端資料庫與 Google 地圖設定
+    // 【重要設定區】LINE LIFF、雲端資料庫、GAS 與 Google 地圖設定
     // ========================================================
     const LIFF_ID = '2012988888-9vryrOKH';
     const FIRESTORE_PROJECT_ID = 'travel-journal-tw';
     const FIRESTORE_API_KEY = 'AIzaSyCW-by1LjWyGIIHJoYyTKwBC2SNghz9MJE';
     const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents`;
+    const GAS_WEBAPP_URL = '';
     const GOOGLE_MAPS_API_KEY = '';
 
     let googleMapsReadyPromise = null;
@@ -853,22 +882,36 @@
 
     async function syncGroupMemberAsCompanion(userId, displayName, pictureUrl = '') {
       if (!userId || !displayName || !currentGroupId) return;
-      const exists = members.some(m => String(m.UserID) === String(userId));
-      if (!exists) {
-        members.push({ UserID: userId, DisplayName: displayName, PictureUrl: pictureUrl });
+      const existing = members.find(m => String(m.UserID) === String(userId));
+      const finalName = (existing && existing.CustomNickname) ? existing.DisplayName : displayName;
+      const finalPic = pictureUrl || (existing && existing.PictureUrl) || '';
+      const isCustom = Boolean(existing && existing.CustomNickname);
+
+      if (!existing) {
+        members.push({ UserID: userId, DisplayName: finalName, PictureUrl: finalPic, CustomNickname: false });
       } else {
         members = members.map(m => String(m.UserID) === String(userId)
-          ? { ...m, DisplayName: displayName, PictureUrl: pictureUrl || m.PictureUrl || '' }
+          ? { ...m, DisplayName: finalName, PictureUrl: finalPic, CustomNickname: isCustom }
           : m);
       }
       const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
       await fsUpsertDoc('trips', `${currentGroupId}_${userId}`, {
         GroupID: currentGroupId,
         UserID: userId,
-        DisplayName: displayName,
-        PictureUrl: pictureUrl || '',
+        DisplayName: finalName,
+        PictureUrl: finalPic,
+        CustomNickname: isCustom,
         UpdatedAt: now
       });
+    }
+
+    async function triggerGasSyncAllGroupMembers() {
+      if (!GAS_WEBAPP_URL || !currentGroupId) return;
+      if (!String(currentGroupId).startsWith('C') && !String(currentGroupId).startsWith('R')) return;
+      try {
+        const url = `${GAS_WEBAPP_URL}?action=syncMembers&groupId=${encodeURIComponent(currentGroupId)}`;
+        await fetch(url, { cache: 'no-store' });
+      } catch (e) {}
     }
 
     async function recordQuickSharedExpense({ rawText, payerId, payerName, consumeDate = '' }) {
@@ -972,6 +1015,7 @@
       loadTripRangeLocal();
       renderDayOptions();
       await fetchExchangeRates();
+      await triggerGasSyncAllGroupMembers();
       await loadAllData();
 
       if (grpExpParam && currentGroupId) {
@@ -990,6 +1034,7 @@
 
     async function manualRefreshData() {
       playClickSound();
+      await triggerGasSyncAllGroupMembers();
       await loadAllData();
     }
 
@@ -1031,12 +1076,25 @@
         }
 
         if (hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
+          const allTrips = await fsListDocs('trips');
+          const existingMe = allTrips.find(d =>
+            String(d.GroupID || '').trim() === String(currentGroupId).trim() &&
+            String(d.UserID || '').trim() === String(currentUser.userId).trim()
+          );
+          const keepNickname = Boolean(existingMe && existingMe.CustomNickname);
+          const savedName = keepNickname ? existingMe.DisplayName : currentUser.displayName;
+          if (keepNickname) {
+            currentUser.displayName = savedName;
+            document.getElementById('userName').innerText = savedName;
+          }
+
           const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
           await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
             GroupID: currentGroupId,
             UserID: currentUser.userId,
-            DisplayName: currentUser.displayName,
+            DisplayName: savedName,
             PictureUrl: currentUser.pictureUrl,
+            CustomNickname: keepNickname,
             UpdatedAt: now
           });
         }
@@ -1119,12 +1177,23 @@
         const groupMembers = allTrips.filter(m => String(m.GroupID || '').trim() === targetGid);
         const map = new Map();
         if (currentUser.userId !== 'U_DEMO_1' || groupMembers.length === 0) {
-          map.set(currentUser.userId, { UserID: currentUser.userId, DisplayName: currentUser.displayName });
+          map.set(currentUser.userId, {
+            UserID: currentUser.userId,
+            DisplayName: currentUser.displayName,
+            PictureUrl: currentUser.pictureUrl,
+            CustomNickname: false
+          });
         }
         groupMembers.forEach(m => {
           if (m.UserID) map.set(String(m.UserID).trim(), m);
         });
         members = Array.from(map.values());
+
+        const myMemberObj = members.find(m => String(m.UserID) === String(currentUser.userId));
+        if (myMemberObj && myMemberObj.DisplayName) {
+          currentUser.displayName = myMemberObj.DisplayName;
+          document.getElementById('userName').innerText = myMemberObj.DisplayName;
+        }
 
         itineraries = allItin.filter(i => String(i.GroupID || '').trim() === targetGid);
         expenses = allExp.filter(e => String(e.GroupID || '').trim() === targetGid);
@@ -1167,10 +1236,146 @@
 
     function renderAllViews() {
       renderMemberSelectors();
+      renderCompanionsModalList();
       renderItinerary();
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
+    }
+
+    // ========================================================
+    // 旅伴名單燈箱、暱稱修改與群組全體同步
+    // ========================================================
+    async function openCompanionsModal() {
+      playClickSound();
+      renderCompanionsModalList();
+      document.getElementById('companionsModal').style.display = 'flex';
+      if (GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
+        await triggerGasSyncAllGroupMembers();
+        await loadAllData();
+      }
+    }
+
+    function closeCompanionsModal() {
+      playClickSound();
+      document.getElementById('companionsModal').style.display = 'none';
+    }
+
+    function renderCompanionsModalList() {
+      const container = document.getElementById('companionsModalList');
+      if (!container) return;
+
+      if (members.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-[#7D6855]">目前尚未載入旅伴成員，請點擊上方「同步群組所有成員」或「手動新增」。</div>`;
+        return;
+      }
+
+      container.innerHTML = members.map(m => {
+        const isMe = String(m.UserID) === String(currentUser.userId);
+        const isManual = String(m.UserID).startsWith('MANUAL_');
+        const tagText = isMe ? '你自己' : (isManual ? '手動新增' : '群組成員');
+        const avatarHtml = m.PictureUrl
+          ? `<img src="${m.PictureUrl}" class="w-8 h-8 rounded-full object-cover border border-[#C49A6C] shrink-0" alt="avatar">`
+          : `<div class="w-8 h-8 rounded-full bg-[#EFE6D5] border border-[#C49A6C] flex items-center justify-center text-xs font-bold text-[#9C623E] shrink-0">${String(m.DisplayName || '旅').slice(0, 1)}</div>`;
+
+        return `
+          <div class="bg-[#F9F4EB] border border-[#DFD3C0] rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${avatarHtml}
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-[#4B3D30] truncate">${m.DisplayName}</p>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] text-[#7D6855]">${tagText}</span>
+                  ${m.CustomNickname ? `<span class="text-[10px] bg-[#EBF0E6] text-[#6B7B58] px-1.5 py-0.5 rounded">已修改暱稱</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="editCompanionNickname('${m.UserID}')" class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-2.5 py-1 rounded-lg font-bold shrink-0 hover:bg-[#E2D6C3]">
+              ✏️ 修改暱稱
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function editCompanionNickname(targetUserId) {
+      const target = members.find(m => String(m.UserID) === String(targetUserId));
+      if (!target) return;
+
+      const newNickname = await openJournalModal({
+        message: `請輸入「${target.DisplayName}」的新暱稱：`,
+        isPrompt: true,
+        defaultValue: target.DisplayName,
+        showCancel: true
+      });
+      if (!newNickname || !newNickname.trim()) return;
+
+      const cleanName = newNickname.trim();
+      playClickSound();
+
+      members = members.map(m => String(m.UserID) === String(targetUserId)
+        ? { ...m, DisplayName: cleanName, CustomNickname: true }
+        : m);
+
+      if (String(targetUserId) === String(currentUser.userId)) {
+        currentUser.displayName = cleanName;
+        document.getElementById('userName').innerText = cleanName;
+      }
+
+      renderAllViews();
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      await fsUpsertDoc('trips', `${currentGroupId}_${targetUserId}`, {
+        GroupID: currentGroupId,
+        UserID: targetUserId,
+        DisplayName: cleanName,
+        PictureUrl: target.PictureUrl || '',
+        CustomNickname: true,
+        UpdatedAt: nowStr
+      });
+    }
+
+    async function syncAllGroupMembersNow() {
+      playClickSound();
+      if (!GAS_WEBAPP_URL) {
+        await openJournalModal({
+          message: '尚未在程式碼設定區填入 GAS_WEBAPP_URL！\n請將 Google Apps Script 部署後的網址填入後即可一鍵拉取群組所有成員。',
+          isPrompt: false,
+          showCancel: false
+        });
+        return;
+      }
+      await triggerGasSyncAllGroupMembers();
+      await loadAllData();
+      await openJournalModal({
+        message: `已同步完成！目前共 ${members.length} 位旅伴加入平分名單。`,
+        isPrompt: false,
+        showCancel: false
+      });
+    }
+
+    async function addManualCompanionFromModal() {
+      const name = await openJournalModal({
+        message: '請輸入同行旅伴的名字（例如：小明）：',
+        isPrompt: true,
+        defaultValue: '',
+        showCancel: true
+      });
+      if (!name || !name.trim()) return;
+      const newId = 'MANUAL_' + Date.now();
+      const cleanName = name.trim();
+      members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
+      renderAllViews();
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
+        GroupID: currentGroupId,
+        UserID: newId,
+        DisplayName: cleanName,
+        PictureUrl: '',
+        CustomNickname: true,
+        UpdatedAt: nowStr
+      });
     }
 
     // ========================================================
@@ -1243,7 +1448,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃
+    // 分頁 1：旅程規劃（含景點間通勤時間手動輸入）
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -1556,6 +1761,40 @@
       return { cleanNote, meta };
     }
 
+    async function saveCustomTransitTime(targetItemId, rawInput) {
+      const idx = itineraries.findIndex(i => i.ItemID === targetItemId);
+      if (idx === -1) return;
+
+      const trimmed = String(rawInput || '').trim();
+      const item = itineraries[idx];
+      const { cleanNote, meta } = parseMetaFromNote(item.Note);
+
+      const currentCustom = String(meta.customTransit || '').trim();
+      if (currentCustom === trimmed) return;
+
+      if (trimmed) {
+        meta.customTransit = trimmed;
+      } else {
+        delete meta.customTransit;
+      }
+
+      const packedNote = Object.keys(meta).length > 0
+        ? `${cleanNote} ||META:${JSON.stringify(meta)}||`.trim()
+        : cleanNote;
+      item.Note = packedNote;
+
+      await fsUpsertDoc('itineraries', item.ItemID || item._docId, {
+        ItemID: item.ItemID,
+        GroupID: currentGroupId,
+        Day: item.Day,
+        Time: String(item.Time).slice(0, 5),
+        Place: item.Place,
+        Transport: normalizeTransportMode(item.Transport || 'transit'),
+        Note: packedNote,
+        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+      });
+    }
+
     async function changeLegTransport(targetItemId, newMode) {
       const idx = itineraries.findIndex(i => i.ItemID === targetItemId);
       if (idx === -1) return;
@@ -1633,7 +1872,7 @@
       document.getElementById('selectedCoordBadge').style.display = 'none';
       currentPlaceCoord = null;
       document.getElementById('itinFormTitle').innerText = '✒️ 寫入新的旅遊景點與時間';
-      document.getElementById('itinSubmitBtn').innerText = '📌 貼入旅遊行程表';
+      document.getElementById('itinSubmitBtn').innerText = '📌 貼入旅程規劃表';
       document.getElementById('itinCancelEditBtn').style.display = 'none';
     }
 
@@ -1650,13 +1889,20 @@
       playClickSound();
 
       const existingItem = editingItinId ? itineraries.find(i => i.ItemID === editingItinId) : null;
+      const existingMeta = existingItem ? parseMetaFromNote(existingItem.Note).meta : {};
       const transport = normalizeTransportMode((existingItem && existingItem.Transport) ? existingItem.Transport : 'transit');
 
       const metaObj = {};
+      if (existingMeta.customTransit) metaObj.customTransit = existingMeta.customTransit;
+      if (existingMeta.transit) metaObj.transit = existingMeta.transit;
       if (currentPlaceCoord && Number.isFinite(currentPlaceCoord.lat) && Number.isFinite(currentPlaceCoord.lon)) {
         metaObj.lat = currentPlaceCoord.lat;
         metaObj.lon = currentPlaceCoord.lon;
         if (currentPlaceCoord.address) metaObj.address = currentPlaceCoord.address;
+      } else if (existingMeta.lat && existingMeta.lon) {
+        metaObj.lat = existingMeta.lat;
+        metaObj.lon = existingMeta.lon;
+        if (existingMeta.address) metaObj.address = existingMeta.address;
       }
       const packedNote = Object.keys(metaObj).length > 0
         ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
@@ -1729,9 +1975,10 @@
           const prevParsed = parseMetaFromNote(prevItem.Note);
           const prevMeta = prevParsed.meta;
           const hasBothCoords = (prevMeta.lat && prevMeta.lon && meta.lat && meta.lon);
-          const estText = hasBothCoords
+          const autoEstText = hasBothCoords
             ? estimateTransitInfo({ lat: prevMeta.lat, lon: prevMeta.lon }, { lat: meta.lat, lon: meta.lon }, mode)
             : '';
+          const customTransitVal = String(meta.customTransit || '');
 
           const originQuery = (prevMeta.lat && prevMeta.lon)
             ? `${prevMeta.lat},${prevMeta.lon}`
@@ -1743,7 +1990,7 @@
           const routeMapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originQuery)}&destination=${encodeURIComponent(destQuery)}&travelmode=${toGoogleMapTravelMode(mode)}`;
 
           let missingCoordHint = '';
-          if (!hasBothCoords) {
+          if (!hasBothCoords && !customTransitVal) {
             const targetMissingId = !(prevMeta.lat && prevMeta.lon) ? prevItem.ItemID : item.ItemID;
             const missingPlaceName = !(prevMeta.lat && prevMeta.lon) ? prevItem.Place : item.Place;
             missingCoordHint = `
@@ -1768,11 +2015,19 @@
                   </select>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-[#9C623E]">
-                    ${estText ? `⏱️ 距離與時間：${estText}` : '⏱️ 鎖定兩地座標後自動計算距離與時間'}
-                  </span>
-                  <a href="${routeMapUrl}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#6B7B58] px-2.5 py-1 rounded-lg shadow-sm hover:bg-[#596848]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label class="flex items-center gap-1.5 text-xs font-bold text-[#9C623E] flex-1 min-w-0">
+                    <span class="shrink-0">⏱️ 通勤時間：</span>
+                    <input
+                      type="text"
+                      value="${customTransitVal.replace(/"/g, '&quot;')}"
+                      placeholder="${autoEstText || '手動輸入，例如：20 分鐘'}"
+                      onblur="saveCustomTransitTime('${item.ItemID}', this.value)"
+                      onkeydown="if(event.key==='Enter'){this.blur();}"
+                      class="flex-1 min-w-0 bg-[#FFFDF9] border border-[#C49A6C] rounded-lg px-2.5 py-1 text-xs font-bold text-[#4B3D30]"
+                    >
+                  </label>
+                  <a href="${routeMapUrl}" target="_blank" class="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-[#6B7B58] px-2.5 py-1 rounded-lg shadow-sm hover:bg-[#596848] shrink-0">
                     🗺️ 兩點路線導航
                   </a>
                 </div>
@@ -2051,8 +2306,14 @@
     }
 
     async function addManualMember() {
+      playClickSound();
+      if (GAS_WEBAPP_URL && (String(currentGroupId).startsWith('C') || String(currentGroupId).startsWith('R'))) {
+        await triggerGasSyncAllGroupMembers();
+        await loadAllData();
+      }
+
       const name = await openJournalModal({
-        message: '請輸入同行旅伴的名字（例如：小明）：',
+        message: `已將群組中目前收錄的 ${members.length} 位旅伴加入平分。\n若還需額外手動新增旅伴，請輸入名字（直接按取消則保留目前全體名單）：`,
         isPrompt: true,
         defaultValue: '',
         showCancel: true
@@ -2060,8 +2321,8 @@
       if (!name || !name.trim()) return;
       const newId = 'MANUAL_' + Date.now();
       const cleanName = name.trim();
-      members.push({ UserID: newId, DisplayName: cleanName });
-      renderMemberSelectors();
+      members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
+      renderAllViews();
 
       const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
       await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
@@ -2069,6 +2330,7 @@
         UserID: newId,
         DisplayName: cleanName,
         PictureUrl: '',
+        CustomNickname: true,
         UpdatedAt: nowStr
       });
     }
@@ -2181,9 +2443,11 @@
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) {
           const origShare = parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0;
+          const mObj = members.find(m => String(m.UserID) === String(c.value));
+          const latestName = mObj ? mObj.DisplayName : c.dataset.name;
           checkSum += origShare;
           splits.push({
-            userId: c.value, name: c.dataset.name,
+            userId: c.value, name: latestName,
             originalShare: origShare, twdShare: Math.round(origShare * exchangeRate)
           });
         }
@@ -2245,6 +2509,11 @@
       await fsDeleteDoc('expenses', id);
     }
 
+    function getMemberLatestName(userId, fallbackName) {
+      const found = members.find(m => String(m.UserID) === String(userId));
+      return (found && found.DisplayName) ? found.DisplayName : fallbackName;
+    }
+
     function renderExpenses() {
       const keyword = document.getElementById('searchExpenseInput').value.trim().toLowerCase();
       const sortBy = document.getElementById('sortExpenseSelect').value;
@@ -2277,7 +2546,8 @@
       container.innerHTML = list.map(item => {
         let splits = [];
         try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
-        const splitNames = splits.map(s => `${s.name}(${item.Currency} ${s.originalShare})`).join('、');
+        const splitNames = splits.map(s => `${getMemberLatestName(s.userId, s.name)}(${item.Currency} ${s.originalShare})`).join('、');
+        const latestPayerName = getMemberLatestName(item.PayerID, item.PayerName);
 
         return `
           <div class="journal-card rounded-2xl p-4">
@@ -2285,7 +2555,7 @@
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs text-[#7D6855]">${String(item.ConsumeDate).slice(0, 10)}</span>
-                  <span class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-2 py-0.5 rounded-md font-bold">${item.PayerName} 先墊</span>
+                  <span class="text-xs bg-[#EFE6D5] border border-[#D5C7B2] text-[#6E5B4B] px-2 py-0.5 rounded-md font-bold">${latestPayerName} 先墊</span>
                 </div>
                 <h4 class="font-bold text-base mt-1 text-[#4B3D30] break-words">${item.Title}</h4>
               </div>
@@ -2363,21 +2633,21 @@
         const twd = Number(exp.TWDAmount) || 0;
         grandTotal += twd;
 
-        if (!ledger[exp.PayerID]) ledger[exp.PayerID] = { userId: exp.PayerID, name: exp.PayerName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+        if (!ledger[exp.PayerID]) ledger[exp.PayerID] = { userId: exp.PayerID, name: getMemberLatestName(exp.PayerID, exp.PayerName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
         ledger[exp.PayerID].paid += twd;
 
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
         splits.forEach(s => {
-          if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: s.name, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+          if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
           ledger[s.userId].owed += Number(s.twdShare) || 0;
         });
       });
 
       repayments.forEach(rp => {
         const amt = Number(rp.TWDAmount) || 0;
-        if (!ledger[rp.FromID]) ledger[rp.FromID] = { userId: rp.FromID, name: rp.FromName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        if (!ledger[rp.ToID]) ledger[rp.ToID] = { userId: rp.ToID, name: rp.ToName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+        if (!ledger[rp.FromID]) ledger[rp.FromID] = { userId: rp.FromID, name: getMemberLatestName(rp.FromID, rp.FromName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+        if (!ledger[rp.ToID]) ledger[rp.ToID] = { userId: rp.ToID, name: getMemberLatestName(rp.ToID, rp.ToName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
         ledger[rp.FromID].repaidOut += amt;
         ledger[rp.ToID].repaidIn += amt;
       });
@@ -2455,7 +2725,7 @@
           <div class="bg-[#F9F4EB] border border-[#E2D6C3] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
               <span class="text-[#7D6855] mr-1">${String(r.RepayDate).slice(0, 10)}</span>
-              <strong>${r.FromName}</strong> 還給 <strong>${r.ToName}</strong>
+              <strong>${getMemberLatestName(r.FromID, r.FromName)}</strong> 還給 <strong>${getMemberLatestName(r.ToID, r.ToName)}</strong>
               <span class="text-[#6B7B58] font-bold ml-1">NT$ ${Number(r.TWDAmount).toLocaleString()}</span>
               ${r.Note ? `<span class="text-[#7D6855] ml-1">(${r.Note})</span>` : ''}
             </div>
