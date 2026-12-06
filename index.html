@@ -885,7 +885,7 @@
       const rawSum = rawTwds.reduce((acc, v) => acc + v, 0);
       let diff = targetTwd - rawSum;
 
-      return rawTwds.map((val, idx) => {
+      return rawTwds.map((val) => {
         if (diff === 0) return val;
         if (diff > 0) {
           diff -= 1;
@@ -1644,8 +1644,13 @@
     }
 
     // ========================================================
-    // 旅伴名單燈箱、暱稱修改、刪除檢核與群組同步
+    // 旅伴名單燈箱、暱稱修改、手動新增成員刪除與群組同步
     // ========================================================
+    function isManualCompanion(memberObj) {
+      if (!memberObj || !memberObj.UserID) return false;
+      return String(memberObj.UserID).startsWith('MANUAL_');
+    }
+
     function hasCompanionInSharedExpenses(userId) {
       const targetId = String(userId || '').trim();
       if (!targetId) return { involved: false, paidCount: 0, splitCount: 0 };
@@ -1683,6 +1688,15 @@
 
       playClickSound();
 
+      if (!isManualCompanion(target)) {
+        await openJournalModal({
+          message: '只有「手動新增」的旅伴可以刪除；群組成員與自己無法刪除。',
+          isPrompt: false,
+          showCancel: false
+        });
+        return;
+      }
+
       const usage = hasCompanionInSharedExpenses(targetUserId);
       if (usage.involved) {
         const reasons = [];
@@ -1698,7 +1712,7 @@
       }
 
       const ok = await openJournalModal({
-        message: `確定要將「${target.DisplayName}」從旅伴名單中刪除嗎？`,
+        message: `確定要將手動新增的旅伴「${target.DisplayName}」刪除嗎？`,
         isPrompt: false,
         showCancel: true
       });
@@ -1707,7 +1721,8 @@
       members = members.filter(m => String(m.UserID) !== String(targetUserId));
       renderAllViews();
 
-      await fsDeleteDoc('trips', `${currentGroupId}_${targetUserId}`);
+      const docIdToDelete = target._docId || `${currentGroupId}_${targetUserId}`;
+      await fsDeleteDoc('trips', docIdToDelete);
     }
 
     async function openCompanionsModal() {
@@ -1738,11 +1753,16 @@
 
       container.innerHTML = members.map(m => {
         const isMe = String(m.UserID) === String(currentUser.userId);
-        const isManual = String(m.UserID).startsWith('MANUAL_') || String(m.UserID).startsWith('TRIAL_');
-        const tagText = isMe ? '你自己' : (isDemoTrialMode ? '體驗旅伴' : (isManual ? '手動新增' : '群組成員'));
+        const canDelete = isManualCompanion(m);
+        const isTrial = String(m.UserID).startsWith('TRIAL_');
+        const tagText = isMe ? '你自己' : (isDemoTrialMode && isTrial ? '體驗旅伴' : (canDelete ? '手動新增' : '群組成員'));
         const avatarHtml = m.PictureUrl
           ? `<img src="${m.PictureUrl}" class="w-8 h-8 rounded-full object-cover border border-[#B59272] shrink-0" alt="avatar">`
           : `<div class="w-8 h-8 rounded-full bg-[#F2ECE2] border border-[#B59272] flex items-center justify-center text-xs font-bold text-[#8C6447] shrink-0">${String(m.DisplayName || '旅').slice(0, 1)}</div>`;
+
+        const deleteBtnHtml = canDelete
+          ? `<button type="button" onclick="deleteCompanion('${m.UserID}')" class="text-xs bg-[#FAF7F2] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg font-bold hover:text-[#A65248] hover:border-[#E8C9C4]">✕ 刪除</button>`
+          : '';
 
         return `
           <div class="bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl p-2.5 flex items-center justify-between gap-2">
@@ -1760,9 +1780,7 @@
               <button type="button" onclick="editCompanionNickname('${m.UserID}')" class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#5A4A3F] px-2 py-1 rounded-lg font-bold hover:bg-[#E8E0D4]">
                 ✏️ 修改暱稱
               </button>
-              <button type="button" onclick="deleteCompanion('${m.UserID}')" class="text-xs bg-[#FAF7F2] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg font-bold hover:text-[#A65248] hover:border-[#E8C9C4]">
-                ✕ 刪除
-              </button>
+              ${deleteBtnHtml}
             </div>
           </div>
         `;
@@ -1796,7 +1814,8 @@
       renderAllViews();
 
       const nowStr = getLocalDateTimeStr();
-      await fsUpsertDoc('trips', `${currentGroupId}_${targetUserId}`, {
+      const docId = target._docId || `${currentGroupId}_${targetUserId}`;
+      await fsUpsertDoc('trips', docId, {
         GroupID: currentGroupId,
         UserID: targetUserId,
         DisplayName: cleanName,
@@ -1836,11 +1855,12 @@
       if (!name || !name.trim()) return;
       const newId = 'MANUAL_' + Date.now();
       const cleanName = name.trim();
-      members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
+      const docId = `${currentGroupId}_${newId}`;
+      members.push({ _docId: docId, UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
       renderAllViews();
 
       const nowStr = getLocalDateTimeStr();
-      await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
+      await fsUpsertDoc('trips', docId, {
         GroupID: currentGroupId,
         UserID: newId,
         DisplayName: cleanName,
@@ -3231,11 +3251,12 @@
       if (!name || !name.trim()) return;
       const newId = 'MANUAL_' + Date.now();
       const cleanName = name.trim();
-      members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
+      const docId = `${currentGroupId}_${newId}`;
+      members.push({ _docId: docId, UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
       renderAllViews();
 
       const nowStr = getLocalDateTimeStr();
-      await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
+      await fsUpsertDoc('trips', docId, {
         GroupID: currentGroupId,
         UserID: newId,
         DisplayName: cleanName,
