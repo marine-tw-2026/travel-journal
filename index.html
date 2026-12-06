@@ -860,44 +860,26 @@
     const osrmInFlight = new Set();
 
     // ========================================================
-    // 分攤金額尾差精準對齊輔助函式
+    // 分攤金額計算算式（對齊旅人共同手札均分與各自金額計算邏輯）
     // ========================================================
     function computeBalancedOriginalShares(totalAmount, activeCount) {
       if (activeCount <= 0) return [];
       const safeTotal = Number(totalAmount) || 0;
-      const totalCents = Math.round(safeTotal * 100);
-      const baseCents = Math.floor(totalCents / activeCount);
-      let remainderCents = totalCents - baseCents * activeCount;
-
-      const result = [];
-      for (let i = 0; i < activeCount; i++) {
-        const extra = remainderCents > 0 ? 1 : 0;
-        if (remainderCents > 0) remainderCents -= 1;
-        result.push(Number(((baseCents + extra) / 100).toFixed(2)));
-      }
-      return result;
+      if (safeTotal <= 0) return Array(activeCount).fill(0);
+      const perPerson = Math.round(safeTotal / activeCount);
+      return Array(activeCount).fill(perPerson);
     }
 
     function computeBalancedTwdShares(twdAmount, sharesList, exchangeRate) {
       if (!Array.isArray(sharesList) || sharesList.length === 0) return [];
+      const rate = Number(exchangeRate) || 1;
       const targetTwd = Math.round(Number(twdAmount) || 0);
-      const rawTwds = sharesList.map(s => Math.round((Number(s.originalShare) || 0) * (Number(exchangeRate) || 1)));
-      const rawSum = rawTwds.reduce((acc, v) => acc + v, 0);
-      let diff = targetTwd - rawSum;
-
-      return rawTwds.map((val) => {
-        if (diff === 0) return val;
-        if (diff > 0) {
-          diff -= 1;
-          return val + 1;
-        } else {
-          if (val > 0) {
-            diff += 1;
-            return val - 1;
-          }
-          return val;
-        }
-      });
+      const allEqual = sharesList.every(s => Number(s.originalShare) === Number(sharesList[0].originalShare));
+      if (allEqual && sharesList.length > 0 && targetTwd > 0) {
+        const equalTwd = Math.round(targetTwd / sharesList.length);
+        return sharesList.map(() => equalTwd);
+      }
+      return sharesList.map(s => Math.round((Number(s.originalShare) || 0) * rate));
     }
 
     // ========================================================
@@ -3051,7 +3033,7 @@
       expenses.forEach(exp => {
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
-        const twdAmount = Number(exp.TWDAmount) || 0;
+        const twdAmount = Math.round(Number(exp.TWDAmount) || 0);
         const rate = Number(exp.ExchangeRate) || 1;
         const balancedTwds = computeBalancedTwdShares(twdAmount, splits, rate);
         splits.forEach((s, idx) => {
@@ -3136,7 +3118,7 @@
     }
 
     // ========================================================
-    // 分頁 2B：共同帳本
+    // 分頁 2B：共同帳本（計算算式對齊旅人共同手札）
     // ========================================================
     function renderMemberSelectors() {
       const optionsHtml = members.map(m =>
@@ -3232,7 +3214,7 @@
       document.querySelectorAll('.edit-split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`edit-split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > 0.02) ? 'block' : 'none';
+      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > 1) ? 'block' : 'none';
     }
 
     async function addManualMember() {
@@ -3312,7 +3294,7 @@
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > 0.02) ? 'block' : 'none';
+      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > 1) ? 'block' : 'none';
     }
 
     function startEditExpense(id) {
@@ -3389,7 +3371,7 @@
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.02) {
+      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > 1) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
@@ -3456,7 +3438,7 @@
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.02) {
+      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 1) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
@@ -3628,7 +3610,7 @@
       });
 
       expenses.forEach(exp => {
-        const twd = Math.round(Number(exp.TWDAmount) || 0);
+        const twd = Number(exp.TWDAmount) || 0;
         grandTotal += twd;
 
         if (!ledger[exp.PayerID]) ledger[exp.PayerID] = { userId: exp.PayerID, name: getMemberLatestName(exp.PayerID, exp.PayerName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
@@ -3639,10 +3621,17 @@
         const rate = Number(exp.ExchangeRate) || 1;
         const balancedTwds = computeBalancedTwdShares(twd, splits, rate);
 
-        splits.forEach((s, idx) => {
-          if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-          ledger[s.userId].owed += Number(balancedTwds[idx] ?? s.twdShare) || 0;
-        });
+        if (Array.isArray(splits) && splits.length > 0) {
+          splits.forEach((s, idx) => {
+            if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+            ledger[s.userId].owed += Number(balancedTwds[idx] ?? s.twdShare) || 0;
+          });
+        } else if (members.length > 0) {
+          const perMember = twd / members.length;
+          members.forEach(m => {
+            ledger[m.UserID].owed += perMember;
+          });
+        }
       });
 
       repayments.forEach(rp => {
@@ -3660,9 +3649,11 @@
       const creditors = [];
 
       summaryEl.innerHTML = Object.values(ledger).map(person => {
-        const net = Math.round((person.paid + person.repaidOut) - (person.owed + person.repaidIn));
-        if (net < 0) debtors.push({ name: person.name, amount: Math.abs(net) });
-        if (net > 0) creditors.push({ name: person.name, amount: net });
+        const paidRound = Math.round(person.paid);
+        const owedRound = Math.round(person.owed);
+        const net = (paidRound + Math.round(person.repaidOut)) - (owedRound + Math.round(person.repaidIn));
+        if (net < -1) debtors.push({ name: person.name, amount: Math.abs(net) });
+        if (net > 1) creditors.push({ name: person.name, amount: net });
 
         const netBadge = net > 0
           ? `<span class="text-xs font-bold text-[#6E7D5E]">尚應收回 $${net.toLocaleString()}</span>`
@@ -3678,7 +3669,7 @@
           <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-[#E3DBD0] last:border-0">
             <div class="min-w-0">
               <p class="font-bold text-sm text-[#5A4A3F] truncate">${person.name}</p>
-              <p class="text-xs text-[#8C7A6B]">代墊 $${Math.round(person.paid).toLocaleString()} ／ 應付 $${Math.round(person.owed).toLocaleString()}</p>
+              <p class="text-xs text-[#8C7A6B]">代墊 $${paidRound.toLocaleString()} ／ 應付 $${owedRound.toLocaleString()}</p>
               ${repayInfo}
             </div>
             <div class="shrink-0">${netBadge}</div>
@@ -3696,8 +3687,8 @@
         if (payAmt > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(payAmt) });
         debtors[i].amount -= payAmt;
         creditors[j].amount -= payAmt;
-        if (debtors[i].amount <= 0) i++;
-        if (creditors[j].amount <= 0) j++;
+        if (debtors[i].amount <= 1) i++;
+        if (creditors[j].amount <= 1) j++;
       }
 
       const transferEl = document.getElementById('transferPlanList');
