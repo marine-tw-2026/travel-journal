@@ -220,7 +220,10 @@
           <div class="relative min-w-0">
             <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
             <div class="flex gap-1.5">
-              <input type="text" id="itinPlace" oninput="handlePlaceInput()" placeholder="輸入景點／飯店／車站等" class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+              <div class="relative flex-1 min-w-0 flex items-center">
+                <input type="text" id="itinPlace" oninput="handlePlaceInput(); toggleClearBtn('itinPlace', 'itinPlaceClearBtn')" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+                <button id="itinPlaceClearBtn" type="button" style="display: none;" onclick="clearInputField('itinPlace', 'itinPlaceClearBtn')" title="清除搜尋地點" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              </div>
               <button type="button" onclick="searchMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
             </div>
             <div id="placeSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#DFD5C7] rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-[#F2ECE2]"></div>
@@ -317,7 +320,10 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-                <input type="text" id="pExpTitle" placeholder="例如：伴手禮、藥妝、御守" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+                <div class="relative flex items-center">
+                  <input type="text" id="pExpTitle" oninput="toggleClearBtn('pExpTitle', 'pExpTitleClearBtn')" placeholder="例如：伴手禮、藥妝、御守" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+                  <button id="pExpTitleClearBtn" type="button" style="display: none;" onclick="clearInputField('pExpTitle', 'pExpTitleClearBtn')" title="清除消費項目" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+                </div>
               </div>
             </div>
 
@@ -375,7 +381,10 @@
             <h3 class="font-bold text-sm text-[#7D6B5D]">🛍️ 個人專屬消費紀錄</h3>
             <span id="personalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-full font-bold">共 0 筆</span>
           </div>
-          <input type="text" id="searchPersonalExpenseInput" oninput="renderPersonalDashboard()" placeholder="🔍 搜尋個人記帳項目或備註..." class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] shadow-sm">
+          <div class="relative flex items-center">
+            <input type="text" id="searchPersonalExpenseInput" oninput="renderPersonalDashboard(); toggleClearBtn('searchPersonalExpenseInput', 'searchPersonalExpenseClearBtn')" placeholder="🔍 搜尋個人記帳項目或備註..." class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] shadow-sm">
+            <button id="searchPersonalExpenseClearBtn" type="button" style="display: none;" onclick="clearInputField('searchPersonalExpenseInput', 'searchPersonalExpenseClearBtn')" title="清除搜尋內容" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+          </div>
           <div id="personalExpenseList" class="space-y-3"></div>
         </div>
       </div>
@@ -407,7 +416,10 @@
                 </div>
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-                  <input type="text" id="expTitle" placeholder="例如：燒肉晚餐、包車費" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+                  <div class="relative flex items-center">
+                    <input type="text" id="expTitle" oninput="toggleClearBtn('expTitle', 'expTitleClearBtn')" placeholder="例如：燒肉晚餐、包車費" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+                    <button id="expTitleClearBtn" type="button" style="display: none;" onclick="clearInputField('expTitle', 'expTitleClearBtn')" title="清除消費項目" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+                  </div>
                 </div>
               </div>
 
@@ -485,7 +497,10 @@
               <h2 class="font-bold text-base text-[#5A4A3F]">📋 管理帳目與明細</h2>
               <span id="totalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-full font-bold">共 0 筆</span>
             </div>
-            <input type="text" id="searchExpenseInput" oninput="renderExpenses()" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+            <div class="relative flex items-center">
+              <input type="text" id="searchExpenseInput" oninput="renderExpenses(); toggleClearBtn('searchExpenseInput', 'searchExpenseClearBtn')" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+              <button id="searchExpenseClearBtn" type="button" style="display: none;" onclick="clearInputField('searchExpenseInput', 'searchExpenseClearBtn')" title="清除搜尋內容" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select id="sortExpenseSelect" onchange="renderExpenses()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs text-[#5A4A3F]">
                 <option value="consume_desc">消費日期：由新至舊</option>
@@ -545,7 +560,10 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">備註</label>
-                <input type="text" id="repayNote" placeholder="例如：先還現金、LINE Pay 轉帳" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+                <div class="relative flex items-center">
+                  <input type="text" id="repayNote" oninput="toggleClearBtn('repayNote', 'repayNoteClearBtn')" placeholder="例如：先還現金、LINE Pay 轉帳" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+                  <button id="repayNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('repayNote', 'repayNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+                </div>
               </div>
               <button onclick="submitRepayment()" class="w-full bg-[#7A8B6B] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#687859] transition">
                 儲存還款並重新結算
@@ -593,7 +611,10 @@
           <div class="relative min-w-0">
             <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
             <div class="flex gap-1.5">
-              <input type="text" id="editItinPlace" oninput="handleEditPlaceInput()" placeholder="輸入景點／飯店／車站等" class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+              <div class="relative flex-1 min-w-0 flex items-center">
+                <input type="text" id="editItinPlace" oninput="handleEditPlaceInput(); toggleClearBtn('editItinPlace', 'editItinPlaceClearBtn')" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+                <button id="editItinPlaceClearBtn" type="button" style="display: none;" onclick="clearInputField('editItinPlace', 'editItinPlaceClearBtn')" title="清除搜尋地點" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              </div>
               <button type="button" onclick="searchEditMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
             </div>
             <div id="editPlaceSearchResults" style="display: none;" class="mt-1.5 bg-[#FFFDF9] border border-[#DFD5C7] rounded-xl shadow-lg max-h-44 overflow-y-auto divide-y divide-[#F2ECE2]"></div>
@@ -621,7 +642,10 @@
             </div>
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-              <input type="text" id="editPExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+              <div class="relative flex items-center">
+                <input type="text" id="editPExpTitle" oninput="toggleClearBtn('editPExpTitle', 'editPExpTitleClearBtn')" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+                <button id="editPExpTitleClearBtn" type="button" style="display: none;" onclick="clearInputField('editPExpTitle', 'editPExpTitleClearBtn')" title="清除消費項目" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              </div>
             </div>
           </div>
           <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
@@ -678,7 +702,10 @@
             </div>
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
-              <input type="text" id="editExpTitle" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+              <div class="relative flex items-center">
+                <input type="text" id="editExpTitle" oninput="toggleClearBtn('editExpTitle', 'editExpTitleClearBtn')" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+                <button id="editExpTitleClearBtn" type="button" style="display: none;" onclick="clearInputField('editExpTitle', 'editExpTitleClearBtn')" title="清除消費項目" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              </div>
             </div>
           </div>
           <div class="bg-[#FAF7F2] p-3 rounded-xl border border-[#E3DBD0] space-y-2.5">
@@ -777,7 +804,10 @@
         <button type="button" onclick="closeCustomModal(null)" class="text-xs text-[#8C7A6B] px-2 py-0.5">✕</button>
       </div>
       <p id="customModalMsg" class="text-sm text-[#5A4A3F] leading-relaxed whitespace-pre-line"></p>
-      <input id="customModalInput" type="text" style="display: none;" class="w-full bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F]">
+      <div id="customModalInputWrap" style="display: none;" class="relative flex items-center">
+        <input id="customModalInput" type="text" oninput="toggleClearBtn('customModalInput', 'customModalInputClearBtn')" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+        <button id="customModalInputClearBtn" type="button" style="display: none;" onclick="clearInputField('customModalInput', 'customModalInputClearBtn')" title="清除輸入內容" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+      </div>
       <div class="flex gap-2 justify-end pt-1">
         <button id="customModalCancelBtn" type="button" onclick="closeCustomModal(null)" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#F2ECE2] text-[#7D6B5D]">取消</button>
         <button id="customModalConfirmBtn" type="button" onclick="confirmCustomModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#8C6447] text-white">確定</button>
@@ -867,7 +897,6 @@
     function toExactNumber(val) {
       const n = Number(val);
       if (!Number.isFinite(n)) return 0;
-      // 消除 IEEE 754 浮點運算尾端極小誤差（如 0.30000000000000004）
       return Number(n.toPrecision(12));
     }
 
@@ -936,7 +965,7 @@
     }
 
     // ========================================================
-    // 備註欄位一鍵清除小叉叉控制
+    // 輸入欄位一鍵清除小叉叉控制
     // ========================================================
     function toggleClearBtn(inputId, btnId) {
       const inputEl = document.getElementById(inputId);
@@ -950,18 +979,32 @@
       const inputEl = document.getElementById(inputId);
       if (inputEl) {
         inputEl.value = '';
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
         inputEl.focus();
       }
       toggleClearBtn(inputId, btnId);
     }
 
     function syncAllClearBtns() {
-      toggleClearBtn('itinNote', 'itinNoteClearBtn');
-      toggleClearBtn('pExpNote', 'pExpNoteClearBtn');
-      toggleClearBtn('expNote', 'expNoteClearBtn');
-      toggleClearBtn('editItinNote', 'editItinNoteClearBtn');
-      toggleClearBtn('editPExpNote', 'editPExpNoteClearBtn');
-      toggleClearBtn('editExpNote', 'editExpNoteClearBtn');
+      const pairs = [
+        ['itinPlace', 'itinPlaceClearBtn'],
+        ['itinNote', 'itinNoteClearBtn'],
+        ['pExpTitle', 'pExpTitleClearBtn'],
+        ['pExpNote', 'pExpNoteClearBtn'],
+        ['searchPersonalExpenseInput', 'searchPersonalExpenseClearBtn'],
+        ['expTitle', 'expTitleClearBtn'],
+        ['expNote', 'expNoteClearBtn'],
+        ['searchExpenseInput', 'searchExpenseClearBtn'],
+        ['repayNote', 'repayNoteClearBtn'],
+        ['editItinPlace', 'editItinPlaceClearBtn'],
+        ['editItinNote', 'editItinNoteClearBtn'],
+        ['editPExpTitle', 'editPExpTitleClearBtn'],
+        ['editPExpNote', 'editPExpNoteClearBtn'],
+        ['editExpTitle', 'editExpTitleClearBtn'],
+        ['editExpNote', 'editExpNoteClearBtn'],
+        ['customModalInput', 'customModalInputClearBtn']
+      ];
+      pairs.forEach(([inputId, btnId]) => toggleClearBtn(inputId, btnId));
     }
 
     // ========================================================
@@ -1059,13 +1102,16 @@
         modalResolver = resolve;
         document.getElementById('customModalMsg').innerText = message;
 
+        const inputWrap = document.getElementById('customModalInputWrap');
         const inputEl = document.getElementById('customModalInput');
         if (isPrompt) {
-          inputEl.style.display = 'block';
+          inputWrap.style.display = 'flex';
           inputEl.value = defaultValue;
+          toggleClearBtn('customModalInput', 'customModalInputClearBtn');
         } else {
-          inputEl.style.display = 'none';
+          inputWrap.style.display = 'none';
           inputEl.value = '';
+          toggleClearBtn('customModalInput', 'customModalInputClearBtn');
         }
 
         document.getElementById('customModalCancelBtn').style.display = showCancel ? 'inline-block' : 'none';
@@ -1075,8 +1121,9 @@
     }
 
     function confirmCustomModal() {
+      const inputWrap = document.getElementById('customModalInputWrap');
       const inputEl = document.getElementById('customModalInput');
-      const val = inputEl.style.display !== 'none' ? inputEl.value : true;
+      const val = inputWrap.style.display !== 'none' ? inputEl.value : true;
       closeCustomModal(val);
     }
 
@@ -1617,6 +1664,7 @@
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
+      syncAllClearBtns();
     }
 
     // ========================================================
@@ -1889,6 +1937,7 @@
         renderPersonalDashboard();
         renderSettlement();
       }
+      syncAllClearBtns();
     }
 
     function switchLedgerSubTab(sub) {
@@ -1905,6 +1954,7 @@
 
       if (sub === 'personal') renderPersonalDashboard();
       if (sub === 'shared') renderSettlement();
+      syncAllClearBtns();
     }
 
     function switchSharedView(view) {
@@ -1920,6 +1970,7 @@
         : 'flex-1 py-1.5 rounded-xl text-xs font-bold text-[#8C7A6B]';
 
       if (view === 'settle') renderSettlement();
+      syncAllClearBtns();
     }
 
     function toggleAccordion(id, forceOpen) {
@@ -1929,6 +1980,7 @@
       const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : (el.style.display === 'none');
       el.style.display = shouldOpen ? 'block' : 'none';
       if (icon) icon.innerText = shouldOpen ? '收合 ▲' : '展開 ▼';
+      syncAllClearBtns();
     }
 
     function updateCurrencyRate(prefix) {
@@ -2181,6 +2233,7 @@
     function selectSearchedPlace(name, lat, lon, sub = '') {
       playClickSound();
       document.getElementById('itinPlace').value = name;
+      toggleClearBtn('itinPlace', 'itinPlaceClearBtn');
       document.getElementById('placeSearchResults').style.display = 'none';
       currentPlaceCoord = { lat: parseFloat(lat), lon: parseFloat(lon), address: sub };
       const badge = document.getElementById('selectedCoordBadge');
@@ -2191,6 +2244,7 @@
     function selectEditSearchedPlace(name, lat, lon, sub = '') {
       playClickSound();
       document.getElementById('editItinPlace').value = name;
+      toggleClearBtn('editItinPlace', 'editItinPlaceClearBtn');
       document.getElementById('editPlaceSearchResults').style.display = 'none';
       editPlaceCoord = { lat: parseFloat(lat), lon: parseFloat(lon), address: sub };
       const badge = document.getElementById('editSelectedCoordBadge');
@@ -2595,6 +2649,7 @@
 
       document.getElementById('editItinTime').value = String(item.Time).slice(0, 5);
       document.getElementById('editItinPlace').value = item.Place;
+      toggleClearBtn('editItinPlace', 'editItinPlaceClearBtn');
       document.getElementById('editPlaceSearchResults').style.display = 'none';
 
       const { cleanNote, meta } = parseMetaFromNote(item.Note);
@@ -2697,6 +2752,7 @@
       itineraries.push(payload);
 
       document.getElementById('itinPlace').value = '';
+      toggleClearBtn('itinPlace', 'itinPlaceClearBtn');
       document.getElementById('itinNote').value = '';
       toggleClearBtn('itinNote', 'itinNoteClearBtn');
       document.getElementById('selectedCoordBadge').style.display = 'none';
@@ -2814,14 +2870,18 @@
                 </div>
 
                 <div id="transit-editor-${item.ItemID}" style="display: none;" class="flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-[#FFFDF9] border border-[#CBBBA6] rounded-xl p-2">
-                  <input
-                    id="transit-input-${item.ItemID}"
-                    type="text"
-                    value="${customTransitVal.replace(/"/g, '&quot;')}"
-                    placeholder="${autoEstText || '輸入距離與時間，例如：350 m · 約 5 分鐘（步行）'}"
-                    onkeydown="if(event.key==='Enter'){saveCustomTransitTime('${item.ItemID}', this.value);}"
-                    class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-lg px-2.5 py-1 text-xs font-bold text-[#5A4A3F]"
-                  >
+                  <div class="relative flex-1 min-w-0 flex items-center">
+                    <input
+                      id="transit-input-${item.ItemID}"
+                      type="text"
+                      value="${customTransitVal.replace(/"/g, '&quot;')}"
+                      placeholder="${autoEstText || '輸入距離與時間，例如：350 m · 約 5 分鐘（步行）'}"
+                      oninput="toggleClearBtn('transit-input-${item.ItemID}', 'transit-clear-${item.ItemID}')"
+                      onkeydown="if(event.key==='Enter'){saveCustomTransitTime('${item.ItemID}', this.value);}"
+                      class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-lg pl-2.5 pr-7 py-1 text-xs font-bold text-[#5A4A3F]"
+                    >
+                    <button id="transit-clear-${item.ItemID}" type="button" style="display: ${customTransitVal ? 'flex' : 'none'};" onclick="clearInputField('transit-input-${item.ItemID}', 'transit-clear-${item.ItemID}')" title="清除交通時間" class="absolute right-1.5 w-4 h-4 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-[10px] flex items-center justify-center font-bold">✕</button>
+                  </div>
                   <div class="flex items-center justify-end gap-1.5 shrink-0">
                     <button type="button" onclick="saveCustomTransitTime('${item.ItemID}', document.getElementById('transit-input-${item.ItemID}').value)" class="text-[11px] bg-[#8C6447] text-white px-2.5 py-1 rounded-lg font-bold">
                       儲存
@@ -2951,6 +3011,7 @@
 
       document.getElementById('editPExpDate').value = String(item.ConsumeDate).slice(0, 10);
       document.getElementById('editPExpTitle').value = item.Title;
+      toggleClearBtn('editPExpTitle', 'editPExpTitleClearBtn');
       document.getElementById('editPExpCurrency').value = item.Currency || 'TWD';
       document.getElementById('editPExpRateLabel').innerText = item.Currency || 'TWD';
       document.getElementById('editPExpAmount').value = item.OriginalAmount;
@@ -3030,6 +3091,7 @@
       personalExpenses.unshift(payload);
 
       document.getElementById('pExpTitle').value = '';
+      toggleClearBtn('pExpTitle', 'pExpTitleClearBtn');
       document.getElementById('pExpAmount').value = '';
       document.getElementById('pExpNote').value = '';
       toggleClearBtn('pExpNote', 'pExpNoteClearBtn');
@@ -3335,6 +3397,7 @@
 
       document.getElementById('editExpDate').value = String(item.ConsumeDate).slice(0, 10);
       document.getElementById('editExpTitle').value = item.Title;
+      toggleClearBtn('editExpTitle', 'editExpTitleClearBtn');
       document.getElementById('editExpCurrency').value = item.Currency || 'TWD';
       document.getElementById('editExpRateLabel').innerText = item.Currency || 'TWD';
       document.getElementById('editExpAmount').value = item.OriginalAmount;
@@ -3493,6 +3556,7 @@
       expenses.unshift(payload);
 
       document.getElementById('expTitle').value = '';
+      toggleClearBtn('expTitle', 'expTitleClearBtn');
       document.getElementById('expAmount').value = '';
       document.getElementById('expNote').value = '';
       toggleClearBtn('expNote', 'expNoteClearBtn');
@@ -3621,6 +3685,7 @@
       repayments.unshift(payload);
       document.getElementById('repayAmount').value = '';
       document.getElementById('repayNote').value = '';
+      toggleClearBtn('repayNote', 'repayNoteClearBtn');
       renderSettlement();
       await fsUpsertDoc('repayments', newId, payload);
     }
