@@ -1070,7 +1070,7 @@
 
     async function fsListDocs(collectionName) {
       if (isDemoTrialMode) return [];
-      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300&_ts=${Date.now()}`;
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
       const res = await fetch(url, {
         cache: 'no-store',
         headers: { 'Cache-Control': 'no-cache' }
@@ -1631,7 +1631,6 @@
         const deletedManualSet = getDeletedManualIdsSet(targetGid);
         const groupMembers = groupTripDocs.filter(m => m.UserID && !deletedManualSet.has(String(m.UserID).trim()));
 
-        // 若雲端仍有先前被標記刪除的手動旅伴殘留文件，背景自動清理
         const leftoverDeletedDocs = groupTripDocs.filter(m => m.UserID && deletedManualSet.has(String(m.UserID).trim()));
         if (leftoverDeletedDocs.length > 0) {
           Promise.all(
@@ -1810,12 +1809,10 @@
       const targetGid = String(currentGroupId).trim();
       const targetUid = String(targetUserId).trim();
 
-      // 1. 立即標記已刪除並更新畫面
       markManualIdAsDeleted(targetGid, targetUid);
       members = members.filter(m => String(m.UserID).trim() !== targetUid);
       renderAllViews();
 
-      // 2. 徹底刪除 Firestore 中所有符合此手動成員的文件
       try {
         const docIdsToDelete = new Set();
         if (target._docId) docIdsToDelete.add(String(target._docId).trim());
