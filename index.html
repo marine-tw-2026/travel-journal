@@ -569,7 +569,7 @@
 
   </main>
 
-  <!-- 獨立編輯燈箱（已移除右上角 × 取消按鈕） -->
+  <!-- 獨立編輯燈箱 -->
   <div id="editModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 overflow-y-auto p-4">
     <div class="min-h-full flex items-center justify-center py-2">
       <div class="journal-card rounded-2xl w-full max-w-md px-5 pt-3 pb-4 space-y-2.5">
@@ -860,7 +860,48 @@
     const osrmInFlight = new Set();
 
     // ========================================================
-    // 本地精確日期時間輔助函式（修正編輯時間誤差）
+    // 分攤金額尾差精準對齊輔助函式
+    // ========================================================
+    function computeBalancedOriginalShares(totalAmount, activeCount) {
+      if (activeCount <= 0) return [];
+      const safeTotal = Number(totalAmount) || 0;
+      const totalCents = Math.round(safeTotal * 100);
+      const baseCents = Math.floor(totalCents / activeCount);
+      let remainderCents = totalCents - baseCents * activeCount;
+
+      const result = [];
+      for (let i = 0; i < activeCount; i++) {
+        const extra = remainderCents > 0 ? 1 : 0;
+        if (remainderCents > 0) remainderCents -= 1;
+        result.push(Number(((baseCents + extra) / 100).toFixed(2)));
+      }
+      return result;
+    }
+
+    function computeBalancedTwdShares(twdAmount, sharesList, exchangeRate) {
+      if (!Array.isArray(sharesList) || sharesList.length === 0) return [];
+      const targetTwd = Math.round(Number(twdAmount) || 0);
+      const rawTwds = sharesList.map(s => Math.round((Number(s.originalShare) || 0) * (Number(exchangeRate) || 1)));
+      const rawSum = rawTwds.reduce((acc, v) => acc + v, 0);
+      let diff = targetTwd - rawSum;
+
+      return rawTwds.map((val, idx) => {
+        if (diff === 0) return val;
+        if (diff > 0) {
+          diff -= 1;
+          return val + 1;
+        } else {
+          if (val > 0) {
+            diff += 1;
+            return val - 1;
+          }
+          return val;
+        }
+      });
+    }
+
+    // ========================================================
+    // 本地精確日期時間輔助函式
     // ========================================================
     function getLocalDateTimeStr(dateObj = new Date()) {
       const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
@@ -1229,13 +1270,17 @@
       const exchangeRate = 1;
       const originalAmount = parsed.amount;
       const twdAmount = Math.round(originalAmount * exchangeRate);
-      const perHead = Number((originalAmount / participantList.length).toFixed(2));
-
-      const splits = participantList.map(m => ({
+      const balancedOrigShares = computeBalancedOriginalShares(originalAmount, participantList.length);
+      const rawSplits = participantList.map((m, idx) => ({
         userId: m.UserID,
         name: m.DisplayName,
-        originalShare: perHead,
-        twdShare: Math.round(perHead * exchangeRate)
+        originalShare: balancedOrigShares[idx] || 0
+      }));
+      const balancedTwdShares = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
+
+      const splits = rawSplits.map((s, idx) => ({
+        ...s,
+        twdShare: balancedTwdShares[idx] || 0
       }));
 
       const dateStr = consumeDate || formatDateStr(new Date());
@@ -1603,7 +1648,7 @@
     // ========================================================
     function hasCompanionInSharedExpenses(userId) {
       const targetId = String(userId || '').trim();
-      if (!targetId) return false;
+      if (!targetId) return { involved: false, paidCount: 0, splitCount: 0 };
 
       let paidCount = 0;
       let splitCount = 0;
@@ -1695,7 +1740,6 @@
         const isMe = String(m.UserID) === String(currentUser.userId);
         const isManual = String(m.UserID).startsWith('MANUAL_') || String(m.UserID).startsWith('TRIAL_');
         const tagText = isMe ? '你自己' : (isDemoTrialMode ? '體驗旅伴' : (isManual ? '手動新增' : '群組成員'));
-        const usage = hasCompanionInSharedExpenses(m.UserID);
         const avatarHtml = m.PictureUrl
           ? `<img src="${m.PictureUrl}" class="w-8 h-8 rounded-full object-cover border border-[#B59272] shrink-0" alt="avatar">`
           : `<div class="w-8 h-8 rounded-full bg-[#F2ECE2] border border-[#B59272] flex items-center justify-center text-xs font-bold text-[#8C6447] shrink-0">${String(m.DisplayName || '旅').slice(0, 1)}</div>`;
@@ -1709,11 +1753,10 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] text-[#8C7A6B]">${tagText}</span>
                   ${m.CustomNickname ? `<span class="text-[10px] bg-[#EEF2EA] text-[#6E7D5E] px-1.5 py-0.5 rounded">已修改暱稱</span>` : ''}
-                  ${usage.involved ? `<span class="text-[10px] bg-[#F2ECE2] text-[#8C6447] px-1.5 py-0.5 rounded">有共同帳目</span>` : ''}
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex flex-col gap-1 shrink-0">
               <button type="button" onclick="editCompanionNickname('${m.UserID}')" class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#5A4A3F] px-2 py-1 rounded-lg font-bold hover:bg-[#E8E0D4]">
                 ✏️ 修改暱稱
               </button>
@@ -2988,8 +3031,11 @@
       expenses.forEach(exp => {
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
-        splits.forEach(s => {
-          if (s.userId === currentUser.userId) sharedTotal += Number(s.twdShare) || 0;
+        const twdAmount = Number(exp.TWDAmount) || 0;
+        const rate = Number(exp.ExchangeRate) || 1;
+        const balancedTwds = computeBalancedTwdShares(twdAmount, splits, rate);
+        splits.forEach((s, idx) => {
+          if (s.userId === currentUser.userId) sharedTotal += Number(balancedTwds[idx] ?? s.twdShare) || 0;
         });
       });
 
@@ -3142,10 +3188,17 @@
 
       if (editSplitMode === 'equal') {
         document.getElementById('editSplitWarning').style.display = 'none';
-        const share = activeChecks.length > 0 ? Number((total / activeChecks.length).toFixed(2)) : 0;
+        const balancedShares = computeBalancedOriginalShares(total, activeChecks.length);
+        let activeIdx = 0;
         checks.forEach(c => {
           const input = document.getElementById(`edit-split-amt-${c.value}`);
-          if (input) input.value = c.checked ? share : 0;
+          if (!input) return;
+          if (c.checked) {
+            input.value = balancedShares[activeIdx] ?? 0;
+            activeIdx += 1;
+          } else {
+            input.value = 0;
+          }
         });
       } else {
         checkEditCustomSum();
@@ -3159,7 +3212,7 @@
       document.querySelectorAll('.edit-split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`edit-split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > 0.1) ? 'block' : 'none';
+      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > 0.02) ? 'block' : 'none';
     }
 
     async function addManualMember() {
@@ -3214,10 +3267,17 @@
 
       if (splitMode === 'equal') {
         document.getElementById('splitWarning').style.display = 'none';
-        const share = activeChecks.length > 0 ? Number((total / activeChecks.length).toFixed(2)) : 0;
+        const balancedShares = computeBalancedOriginalShares(total, activeChecks.length);
+        let activeIdx = 0;
         checks.forEach(c => {
           const input = document.getElementById(`split-amt-${c.value}`);
-          if (input) input.value = c.checked ? share : 0;
+          if (!input) return;
+          if (c.checked) {
+            input.value = balancedShares[activeIdx] ?? 0;
+            activeIdx += 1;
+          } else {
+            input.value = 0;
+          }
         });
       } else {
         checkCustomSum();
@@ -3231,7 +3291,7 @@
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > 0.1) ? 'block' : 'none';
+      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > 0.02) ? 'block' : 'none';
     }
 
     function startEditExpense(id) {
@@ -3288,7 +3348,7 @@
         return;
       }
 
-      const splits = [];
+      const rawSplits = [];
       let checkSum = 0;
       document.querySelectorAll('.edit-split-check').forEach(c => {
         if (c.checked) {
@@ -3296,24 +3356,31 @@
           const mObj = members.find(m => String(m.UserID) === String(c.value));
           const latestName = mObj ? mObj.DisplayName : c.dataset.name;
           checkSum += origShare;
-          splits.push({
-            userId: c.value, name: latestName,
-            originalShare: origShare, twdShare: Math.round(origShare * exchangeRate)
+          rawSplits.push({
+            userId: c.value,
+            name: latestName,
+            originalShare: origShare
           });
         }
       });
 
-      if (splits.length === 0) {
+      if (rawSplits.length === 0) {
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.1) {
+      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.02) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
+      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
+      const splits = rawSplits.map((s, idx) => ({
+        ...s,
+        twdShare: balancedTwds[idx] || 0
+      }));
+
       const nowStr = getLocalDateTimeStr();
       const payload = {
         ExpenseID: targetId, GroupID: currentGroupId, ConsumeDate: consumeDate,
@@ -3348,7 +3415,7 @@
         return;
       }
 
-      const splits = [];
+      const rawSplits = [];
       let checkSum = 0;
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) {
@@ -3356,24 +3423,31 @@
           const mObj = members.find(m => String(m.UserID) === String(c.value));
           const latestName = mObj ? mObj.DisplayName : c.dataset.name;
           checkSum += origShare;
-          splits.push({
-            userId: c.value, name: latestName,
-            originalShare: origShare, twdShare: Math.round(origShare * exchangeRate)
+          rawSplits.push({
+            userId: c.value,
+            name: latestName,
+            originalShare: origShare
           });
         }
       });
 
-      if (splits.length === 0) {
+      if (rawSplits.length === 0) {
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.1) {
+      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 0.02) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
+      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
+      const splits = rawSplits.map((s, idx) => ({
+        ...s,
+        twdShare: balancedTwds[idx] || 0
+      }));
+
       const nowStr = getLocalDateTimeStr();
       const newId = 'EX_' + Date.now();
       const payload = {
@@ -3533,7 +3607,7 @@
       });
 
       expenses.forEach(exp => {
-        const twd = Number(exp.TWDAmount) || 0;
+        const twd = Math.round(Number(exp.TWDAmount) || 0);
         grandTotal += twd;
 
         if (!ledger[exp.PayerID]) ledger[exp.PayerID] = { userId: exp.PayerID, name: getMemberLatestName(exp.PayerID, exp.PayerName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
@@ -3541,9 +3615,12 @@
 
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
-        splits.forEach(s => {
+        const rate = Number(exp.ExchangeRate) || 1;
+        const balancedTwds = computeBalancedTwdShares(twd, splits, rate);
+
+        splits.forEach((s, idx) => {
           if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-          ledger[s.userId].owed += Number(s.twdShare) || 0;
+          ledger[s.userId].owed += Number(balancedTwds[idx] ?? s.twdShare) || 0;
         });
       });
 
@@ -3563,8 +3640,8 @@
 
       summaryEl.innerHTML = Object.values(ledger).map(person => {
         const net = Math.round((person.paid + person.repaidOut) - (person.owed + person.repaidIn));
-        if (net < -1) debtors.push({ name: person.name, amount: Math.abs(net) });
-        if (net > 1) creditors.push({ name: person.name, amount: net });
+        if (net < 0) debtors.push({ name: person.name, amount: Math.abs(net) });
+        if (net > 0) creditors.push({ name: person.name, amount: net });
 
         const netBadge = net > 0
           ? `<span class="text-xs font-bold text-[#6E7D5E]">尚應收回 $${net.toLocaleString()}</span>`
@@ -3598,8 +3675,8 @@
         if (payAmt > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(payAmt) });
         debtors[i].amount -= payAmt;
         creditors[j].amount -= payAmt;
-        if (debtors[i].amount <= 1) i++;
-        if (creditors[j].amount <= 1) j++;
+        if (debtors[i].amount <= 0) i++;
+        if (creditors[j].amount <= 0) j++;
       }
 
       const transferEl = document.getElementById('transferPlanList');
