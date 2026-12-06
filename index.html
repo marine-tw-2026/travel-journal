@@ -878,7 +878,6 @@
       const s = String(rawStr || '').trim();
       if (!s) return '尚未記錄';
 
-      // 若是 ISO 格式且帶 Z 或時區偏移，轉為本地時間
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s))) {
         const parsed = new Date(s);
         if (!isNaN(parsed.getTime())) {
@@ -886,7 +885,6 @@
         }
       }
 
-      // 標準本地格式 YYYY-MM-DD HH:mm(:ss)
       const norm = s.replace('T', ' ');
       const m = norm.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::\d{2})?/);
       if (m) {
@@ -1601,8 +1599,72 @@
     }
 
     // ========================================================
-    // 旅伴名單燈箱、暱稱修改與群組同步
+    // 旅伴名單燈箱、暱稱修改、刪除檢核與群組同步
     // ========================================================
+    function hasCompanionInSharedExpenses(userId) {
+      const targetId = String(userId || '').trim();
+      if (!targetId) return false;
+
+      let paidCount = 0;
+      let splitCount = 0;
+
+      expenses.forEach(exp => {
+        if (String(exp.PayerID || '').trim() === targetId) {
+          paidCount += 1;
+        }
+        let splits = [];
+        try {
+          splits = typeof exp.SplitsJSON === 'string'
+            ? JSON.parse(exp.SplitsJSON)
+            : (exp.SplitsJSON || []);
+        } catch (e) {
+          splits = [];
+        }
+        if (Array.isArray(splits) && splits.some(s => String(s.userId || '').trim() === targetId)) {
+          splitCount += 1;
+        }
+      });
+
+      return {
+        involved: (paidCount > 0 || splitCount > 0),
+        paidCount,
+        splitCount
+      };
+    }
+
+    async function deleteCompanion(targetUserId) {
+      const target = members.find(m => String(m.UserID) === String(targetUserId));
+      if (!target) return;
+
+      playClickSound();
+
+      const usage = hasCompanionInSharedExpenses(targetUserId);
+      if (usage.involved) {
+        const reasons = [];
+        if (usage.paidCount > 0) reasons.push(`代墊 ${usage.paidCount} 筆共同帳目`);
+        if (usage.splitCount > 0) reasons.push(`分擔 ${usage.splitCount} 筆共同帳目`);
+
+        await openJournalModal({
+          message: `無法刪除「${target.DisplayName}」！\n該旅伴已在共同帳目中有紀錄（${reasons.join('、')}）。\n若需移除，請先刪除或修改相關的共同帳目後再試。`,
+          isPrompt: false,
+          showCancel: false
+        });
+        return;
+      }
+
+      const ok = await openJournalModal({
+        message: `確定要將「${target.DisplayName}」從旅伴名單中刪除嗎？`,
+        isPrompt: false,
+        showCancel: true
+      });
+      if (!ok) return;
+
+      members = members.filter(m => String(m.UserID) !== String(targetUserId));
+      renderAllViews();
+
+      await fsDeleteDoc('trips', `${currentGroupId}_${targetUserId}`);
+    }
+
     async function openCompanionsModal() {
       playClickSound();
       const statusEl = document.getElementById('companionsSyncStatus');
@@ -1633,6 +1695,7 @@
         const isMe = String(m.UserID) === String(currentUser.userId);
         const isManual = String(m.UserID).startsWith('MANUAL_') || String(m.UserID).startsWith('TRIAL_');
         const tagText = isMe ? '你自己' : (isDemoTrialMode ? '體驗旅伴' : (isManual ? '手動新增' : '群組成員'));
+        const usage = hasCompanionInSharedExpenses(m.UserID);
         const avatarHtml = m.PictureUrl
           ? `<img src="${m.PictureUrl}" class="w-8 h-8 rounded-full object-cover border border-[#B59272] shrink-0" alt="avatar">`
           : `<div class="w-8 h-8 rounded-full bg-[#F2ECE2] border border-[#B59272] flex items-center justify-center text-xs font-bold text-[#8C6447] shrink-0">${String(m.DisplayName || '旅').slice(0, 1)}</div>`;
@@ -1643,15 +1706,21 @@
               ${avatarHtml}
               <div class="min-w-0">
                 <p class="text-sm font-bold text-[#5A4A3F] truncate">${m.DisplayName}</p>
-                <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] text-[#8C7A6B]">${tagText}</span>
                   ${m.CustomNickname ? `<span class="text-[10px] bg-[#EEF2EA] text-[#6E7D5E] px-1.5 py-0.5 rounded">已修改暱稱</span>` : ''}
+                  ${usage.involved ? `<span class="text-[10px] bg-[#F2ECE2] text-[#8C6447] px-1.5 py-0.5 rounded">有共同帳目</span>` : ''}
                 </div>
               </div>
             </div>
-            <button type="button" onclick="editCompanionNickname('${m.UserID}')" class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#5A4A3F] px-2.5 py-1 rounded-lg font-bold shrink-0 hover:bg-[#E8E0D4]">
-              ✏️ 修改暱稱
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="editCompanionNickname('${m.UserID}')" class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#5A4A3F] px-2 py-1 rounded-lg font-bold hover:bg-[#E8E0D4]">
+                ✏️ 修改暱稱
+              </button>
+              <button type="button" onclick="deleteCompanion('${m.UserID}')" class="text-xs bg-[#FAF7F2] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg font-bold hover:text-[#A65248] hover:border-[#E8C9C4]">
+                ✕ 刪除
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -3259,6 +3328,7 @@
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
+      renderCompanionsModalList();
       await fsUpsertDoc('expenses', targetId, payload);
     }
 
@@ -3325,6 +3395,7 @@
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
+      renderCompanionsModalList();
       await fsUpsertDoc('expenses', newId, payload);
     }
 
@@ -3336,6 +3407,7 @@
       renderExpenses();
       renderSettlement();
       renderPersonalDashboard();
+      renderCompanionsModalList();
       await fsDeleteDoc('expenses', id);
     }
 
