@@ -111,7 +111,7 @@
 </head>
 <body class="pb-24">
 
-  <!-- 頂部固定導覽列（縮減高度與留白，維持原有字級） -->
+  <!-- 頂部固定導覽列 -->
   <header class="sticky top-0 z-40 bg-[#F4EFE8]/95 backdrop-blur-sm border-b-2 border-dashed border-[#DFD5C7] px-3.5 pt-2.5 pb-2.5 relative overflow-x-clip">
     <svg class="w-16 h-16 text-[#B59272]/15 absolute -right-2 -top-2 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="50" cy="50" r="42" stroke-dasharray="4 3"/>
@@ -145,7 +145,7 @@
         </div>
       </div>
 
-      <!-- 試用體驗模式提示橫幅（一對一聊天室開啟時顯示） -->
+      <!-- 試用體驗模式提示橫幅 -->
       <div id="demoTrialBanner" style="display: none;" class="mt-2 bg-[#FFFDF9] border border-dashed border-[#B59272] rounded-xl px-3 py-1.5 text-[11px] text-[#7D6B5D] leading-snug">
         ✨ <strong class="text-[#8C6447]">試用體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
       </div>
@@ -266,7 +266,6 @@
 
       <!-- 子頁面 A：個人帳本 -->
       <div id="subtab-personal" style="display: block;" class="space-y-4">
-        <!-- 我的旅程預算表：縮減上方留白 -->
         <div class="journal-card rounded-2xl px-4 pt-2.5 pb-3.5 space-y-2.5">
           <div class="washi-tape washi-tape-green"></div>
           <div class="flex items-center justify-between gap-2">
@@ -372,7 +371,11 @@
         </div>
 
         <div class="space-y-2.5">
-          <h3 class="font-bold text-sm text-[#7D6B5D] px-1">🛍️ 個人專屬消費紀錄</h3>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <h3 class="font-bold text-sm text-[#7D6B5D]">🛍️ 個人專屬消費紀錄</h3>
+            <span id="personalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-full font-bold">共 0 筆</span>
+          </div>
+          <input type="text" id="searchPersonalExpenseInput" oninput="renderPersonalDashboard()" placeholder="🔍 搜尋個人記帳項目或備註..." class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] shadow-sm">
           <div id="personalExpenseList" class="space-y-3"></div>
         </div>
       </div>
@@ -566,14 +569,13 @@
 
   </main>
 
-  <!-- 獨立編輯燈箱：外層遮罩負責捲動，內層卡片維持 overflow: visible 讓膠帶完整超出邊框 -->
+  <!-- 獨立編輯燈箱（已移除右上角 × 取消按鈕） -->
   <div id="editModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 overflow-y-auto p-4">
     <div class="min-h-full flex items-center justify-center py-2">
       <div class="journal-card rounded-2xl w-full max-w-md px-5 pt-3 pb-4 space-y-2.5">
         <div class="washi-tape"></div>
         <div class="flex items-center justify-between">
           <h3 id="editModalTitle" class="font-bold text-base text-[#5A4A3F] leading-snug">✏️ 編輯內容</h3>
-          <button type="button" onclick="closeEditModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold">✕ 取消</button>
         </div>
 
         <!-- 編輯旅遊景點表單 -->
@@ -858,6 +860,42 @@
     const osrmInFlight = new Set();
 
     // ========================================================
+    // 本地精確日期時間輔助函式（修正編輯時間誤差）
+    // ========================================================
+    function getLocalDateTimeStr(dateObj = new Date()) {
+      const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const mm = pad(d.getMonth() + 1);
+      const dd = pad(d.getDate());
+      const hh = pad(d.getHours());
+      const mi = pad(d.getMinutes());
+      const ss = pad(d.getSeconds());
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`;
+    }
+
+    function formatDisplayEditedTime(rawStr) {
+      const s = String(rawStr || '').trim();
+      if (!s) return '尚未記錄';
+
+      // 若是 ISO 格式且帶 Z 或時區偏移，轉為本地時間
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && (s.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(s))) {
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          return getLocalDateTimeStr(parsed).slice(0, 16);
+        }
+      }
+
+      // 標準本地格式 YYYY-MM-DD HH:mm(:ss)
+      const norm = s.replace('T', ' ');
+      const m = norm.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::\d{2})?/);
+      if (m) {
+        return `${m[1]} ${m[2]}`;
+      }
+      return norm.slice(0, 16);
+    }
+
+    // ========================================================
     // 備註欄位一鍵清除小叉叉控制
     // ========================================================
     function toggleClearBtn(inputId, btnId) {
@@ -887,7 +925,7 @@
     }
 
     // ========================================================
-    // 雲端資料存取輔助函式（試用體驗模式下自動攔截，不讀寫雲端）
+    // 雲端資料存取輔助函式
     // ========================================================
     function toFirestoreFields(obj) {
       const fields = {};
@@ -1029,7 +1067,7 @@
     }
 
     // ========================================================
-    // 日期區間計算輔助函式（同步寫入 Firestore 供 LINE 聊天室即時比對）
+    // 日期區間計算輔助函式
     // ========================================================
     function formatDateStr(dateObj) {
       const y = dateObj.getFullYear();
@@ -1096,7 +1134,7 @@
         }));
       } catch (e) {}
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       await fsUpsertDoc('trips', `${currentGroupId}_RANGE`, {
         GroupID: currentGroupId,
         TripStartDate: tripStartDate,
@@ -1159,7 +1197,7 @@
           : m);
       }
       if (isDemoTrialMode) return;
-      const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const now = getLocalDateTimeStr();
       await fsUpsertDoc('trips', `${currentGroupId}_${userId}`, {
         GroupID: currentGroupId,
         UserID: userId,
@@ -1203,7 +1241,7 @@
       }));
 
       const dateStr = consumeDate || formatDateStr(new Date());
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const newId = 'EX_GRP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
       const payload = {
@@ -1251,7 +1289,7 @@
     }
 
     // ========================================================
-    // 初始化與生命週期（群組各自獨立手札；一對一入口僅試用體驗）
+    // 初始化與生命週期
     // ========================================================
     window.onload = async function () {
       const today = formatDateStr(new Date());
@@ -1369,7 +1407,7 @@
             document.getElementById('userName').innerText = savedName;
           }
 
-          const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+          const now = getLocalDateTimeStr();
           await fsUpsertDoc('trips', `${currentGroupId}_${currentUser.userId}`, {
             GroupID: currentGroupId,
             UserID: currentUser.userId,
@@ -1645,7 +1683,7 @@
 
       renderAllViews();
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       await fsUpsertDoc('trips', `${currentGroupId}_${targetUserId}`, {
         GroupID: currentGroupId,
         UserID: targetUserId,
@@ -1689,7 +1727,7 @@
       members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
       renderAllViews();
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
         GroupID: currentGroupId,
         UserID: newId,
@@ -1701,7 +1739,7 @@
     }
 
     // ========================================================
-    // 導覽與手風琴控制（嚴格使用 style.display）
+    // 導覽與手風琴控制
     // ========================================================
     function switchMainTab(tab) {
       playClickSound();
@@ -2058,7 +2096,7 @@
           Place: item.Place,
           Transport: item.Transport || 'transit',
           Note: packedNote,
-          CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+          CreatedAt: item.CreatedAt || getLocalDateTimeStr()
         });
       } catch (e) {
         await openJournalModal({ message: '地圖連線失敗，請稍後再試', isPrompt: false, showCancel: false });
@@ -2090,7 +2128,7 @@
         Place: item.Place,
         Transport: normalizeTransportMode(item.Transport || 'transit'),
         Note: packedNote,
-        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        CreatedAt: item.CreatedAt || getLocalDateTimeStr()
       });
     }
 
@@ -2360,7 +2398,7 @@
         Place: item.Place,
         Transport: normalizeTransportMode(item.Transport || 'transit'),
         Note: packedNote,
-        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        CreatedAt: item.CreatedAt || getLocalDateTimeStr()
       });
     }
 
@@ -2402,7 +2440,7 @@
         Place: item.Place,
         Transport: normalizedMode,
         Note: packedNote,
-        CreatedAt: item.CreatedAt || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        CreatedAt: item.CreatedAt || getLocalDateTimeStr()
       });
     }
 
@@ -2482,7 +2520,7 @@
         ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
         : userNote;
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const payload = {
         ItemID: targetId, GroupID: currentGroupId, Day: day, Time: time,
         Place: place, Transport: transport, Note: packedNote,
@@ -2518,7 +2556,7 @@
         ? `${userNote} ||META:${JSON.stringify(metaObj)}||`.trim()
         : userNote;
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const newId = 'IT_' + Date.now();
       const payload = {
         ItemID: newId, GroupID: currentGroupId, Day: day, Time: time,
@@ -2760,7 +2798,7 @@
       personalBudgetTWD = Math.round(val);
       renderPersonalDashboard();
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       await fsUpsertDoc('budgets', `${currentGroupId}_${currentUser.userId}`, {
         BudgetKey: `${currentGroupId}_${currentUser.userId}`,
         GroupID: currentGroupId,
@@ -2813,13 +2851,14 @@
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const existing = personalExpenses.find(p => p.PExpID === targetId);
       const payload = {
         PExpID: targetId, GroupID: currentGroupId, UserID: currentUser.userId,
         ConsumeDate: consumeDate, Title: title, Currency: currency,
         OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
-        Note: note, CreatedAt: (existing && existing.CreatedAt) || nowStr
+        Note: note, CreatedAt: (existing && existing.CreatedAt) || nowStr,
+        UpdatedAt: nowStr
       };
       const idx = personalExpenses.findIndex(p => p.PExpID === targetId);
       if (idx !== -1) personalExpenses[idx] = { ...personalExpenses[idx], ...payload };
@@ -2844,13 +2883,13 @@
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const newId = 'PE_' + Date.now();
       const payload = {
         PExpID: newId, GroupID: currentGroupId, UserID: currentUser.userId,
         ConsumeDate: consumeDate, Title: title, Currency: currency,
         OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
-        Note: note, CreatedAt: nowStr
+        Note: note, CreatedAt: nowStr, UpdatedAt: nowStr
       };
       personalExpenses.unshift(payload);
 
@@ -2917,13 +2956,32 @@
         }
       }
 
+      const searchInput = document.getElementById('searchPersonalExpenseInput');
+      const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      const filteredPersonal = personalExpenses.filter(item => {
+        if (!keyword) return true;
+        return String(item.Title || '').toLowerCase().includes(keyword) ||
+               String(item.Note || '').toLowerCase().includes(keyword) ||
+               String(item.ConsumeDate || '').toLowerCase().includes(keyword);
+      });
+
+      const badgeEl = document.getElementById('personalExpenseBadge');
+      if (badgeEl) {
+        badgeEl.innerText = `共 ${filteredPersonal.length} 筆`;
+      }
+
       const listEl = document.getElementById('personalExpenseList');
       if (personalExpenses.length === 0) {
         listEl.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">目前還沒有個人私帳紀錄（共同帳本的分擔金額已自動計入上方統計）</div>`;
         return;
       }
 
-      listEl.innerHTML = personalExpenses.map(item => `
+      if (filteredPersonal.length === 0) {
+        listEl.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">找不到符合「${keyword}」的個人記帳項目</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filteredPersonal.map(item => `
         <div class="journal-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
           <div class="flex-1 min-w-0">
             <span class="text-[11px] text-[#8C7A6B]">${String(item.ConsumeDate).slice(0, 10)}</span>
@@ -3054,7 +3112,7 @@
       members.push({ UserID: newId, DisplayName: cleanName, PictureUrl: '', CustomNickname: true });
       renderAllViews();
 
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       await fsUpsertDoc('trips', `${currentGroupId}_${newId}`, {
         GroupID: currentGroupId,
         UserID: newId,
@@ -3187,7 +3245,7 @@
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const payload = {
         ExpenseID: targetId, GroupID: currentGroupId, ConsumeDate: consumeDate,
         Title: title, Currency: currency, OriginalAmount: originalAmount, ExchangeRate: exchangeRate,
@@ -3246,7 +3304,7 @@
 
       playClickSound();
       const twdAmount = Math.round(originalAmount * exchangeRate);
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const newId = 'EX_' + Date.now();
       const payload = {
         ExpenseID: newId, GroupID: currentGroupId, ConsumeDate: consumeDate,
@@ -3320,6 +3378,7 @@
         try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
         const splitNames = splits.map(s => `${getMemberLatestName(s.userId, s.name)}(${item.Currency} ${s.originalShare})`).join('、');
         const latestPayerName = getMemberLatestName(item.PayerID, item.PayerName);
+        const exactEditedText = formatDisplayEditedTime(item.UpdatedAt || item.CreatedAt);
 
         return `
           <div class="journal-card rounded-2xl p-4">
@@ -3339,7 +3398,7 @@
             <p class="text-xs text-[#7D6B5D] mt-2 pt-2 sketch-divider break-words">分擔：${splitNames}</p>
             ${item.Note ? `<p class="text-xs text-[#8C7A6B] mt-1 break-words">備註：${item.Note}</p>` : ''}
             <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-[#F2ECE2] text-[11px] text-[#A89A8B]">
-              <span>編輯時間：${String(item.UpdatedAt || '').slice(0, 16)}</span>
+              <span>編輯時間：${exactEditedText}</span>
               <div class="flex gap-2 shrink-0">
                 <button onclick="startEditExpense('${item.ExpenseID}')" class="bg-[#F2ECE2] text-[#5A4A3F] px-2.5 py-0.5 rounded font-bold">✏️ 編輯</button>
                 <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#FAF7F2] text-[#A89A8B] px-2.5 py-0.5 rounded hover:text-[#A65248]">✕ 刪除</button>
@@ -3371,7 +3430,7 @@
 
       playClickSound();
       const newId = 'RP_' + Date.now();
-      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      const nowStr = getLocalDateTimeStr();
       const payload = {
         RepayID: newId, GroupID: currentGroupId, RepayDate: repayDate,
         FromID: fromId, FromName: fromName, ToID: toId, ToName: toName,
