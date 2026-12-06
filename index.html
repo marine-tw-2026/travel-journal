@@ -890,6 +890,29 @@
     const osrmInFlight = new Set();
 
     // ========================================================
+    // 本地已刪除手動旅伴永久記錄（防止雲端快取或延遲導致重整後復原）
+    // ========================================================
+    function getDeletedManualIdsSet(groupId) {
+      if (!groupId || isDemoTrialMode) return new Set();
+      try {
+        const raw = localStorage.getItem(`deletedManualMembers_${groupId}`);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function markManualIdAsDeleted(groupId, userId) {
+      if (!groupId || !userId || isDemoTrialMode) return;
+      try {
+        const set = getDeletedManualIdsSet(groupId);
+        set.add(String(userId));
+        localStorage.setItem(`deletedManualMembers_${groupId}`, JSON.stringify(Array.from(set)));
+      } catch (e) {}
+    }
+
+    // ========================================================
     // 小數精確計算輔助函式（不四捨五入、不無條件捨去、不無條件進位）
     // ========================================================
     const EPSILON = 1e-9;
@@ -1047,7 +1070,7 @@
 
     async function fsListDocs(collectionName) {
       if (isDemoTrialMode) return [];
-      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300`;
+      const url = `${FIRESTORE_BASE_URL}/${collectionName}?key=${FIRESTORE_API_KEY}&pageSize=300&_ts=${Date.now()}`;
       const res = await fetch(url, {
         cache: 'no-store',
         headers: { 'Cache-Control': 'no-cache' }
@@ -1077,9 +1100,17 @@
     }
 
     async function fsDeleteDoc(collectionName, docId) {
-      if (isDemoTrialMode || !docId) return;
+      if (isDemoTrialMode || !docId) return true;
       const url = `${FIRESTORE_BASE_URL}/${collectionName}/${encodeURIComponent(docId)}?key=${FIRESTORE_API_KEY}`;
-      await fetch(url, { method: 'DELETE' });
+      const res = await fetch(url, {
+        method: 'DELETE',
+        cache: 'no-store'
+      });
+      if (res.status === 404 || res.ok) {
+        return true;
+      }
+      const errText = await res.text();
+      throw new Error(`刪除 ${collectionName}/${docId} 失敗 (${res.status}): ${errText}`);
     }
 
     function applyDemoTrialUiState() {
@@ -1597,7 +1628,17 @@
           await saveTripRangeLocal();
         }
 
-        const groupMembers = groupTripDocs.filter(m => m.UserID);
+        const deletedManualSet = getDeletedManualIdsSet(targetGid);
+        const groupMembers = groupTripDocs.filter(m => m.UserID && !deletedManualSet.has(String(m.UserID).trim()));
+
+        // 若雲端仍有先前被標記刪除的手動旅伴殘留文件，背景自動清理
+        const leftoverDeletedDocs = groupTripDocs.filter(m => m.UserID && deletedManualSet.has(String(m.UserID).trim()));
+        if (leftoverDeletedDocs.length > 0) {
+          Promise.all(
+            leftoverDeletedDocs.map(d => fsDeleteDoc('trips', d._docId || `${targetGid}_${String(d.UserID).trim()}`).catch(() => {}))
+          );
+        }
+
         const map = new Map();
         if (currentUser.userId !== 'U_DEMO_1' || groupMembers.length === 0) {
           map.set(currentUser.userId, {
@@ -1766,11 +1807,48 @@
       });
       if (!ok) return;
 
-      members = members.filter(m => String(m.UserID) !== String(targetUserId));
+      const targetGid = String(currentGroupId).trim();
+      const targetUid = String(targetUserId).trim();
+
+      // 1. 立即標記已刪除並更新畫面
+      markManualIdAsDeleted(targetGid, targetUid);
+      members = members.filter(m => String(m.UserID).trim() !== targetUid);
       renderAllViews();
 
-      const docIdToDelete = target._docId || `${currentGroupId}_${targetUserId}`;
-      await fsDeleteDoc('trips', docIdToDelete);
+      // 2. 徹底刪除 Firestore 中所有符合此手動成員的文件
+      try {
+        const docIdsToDelete = new Set();
+        if (target._docId) docIdsToDelete.add(String(target._docId).trim());
+        docIdsToDelete.add(`${targetGid}_${targetUid}`);
+
+        if (!isDemoTrialMode && targetGid) {
+          const allDocs = await fsListDocs('trips');
+          allDocs.forEach(d => {
+            if (
+              String(d.GroupID || '').trim() === targetGid &&
+              String(d.UserID || '').trim() === targetUid &&
+              d._docId
+            ) {
+              docIdsToDelete.add(String(d._docId).trim());
+            }
+          });
+        }
+
+        await Promise.all(
+          Array.from(docIdsToDelete).map(docId => fsDeleteDoc('trips', docId))
+        );
+
+        if (!isDemoTrialMode && GAS_WEBAPP_URL && targetGid) {
+          const gasDelUrl = `${GAS_WEBAPP_URL}?action=deleteMember&groupId=${encodeURIComponent(targetGid)}&userId=${encodeURIComponent(targetUid)}`;
+          await fetch(gasDelUrl, { cache: 'no-store' }).catch(() => {});
+        }
+      } catch (err) {
+        await openJournalModal({
+          message: '雲端同步刪除時發生錯誤，請檢查網路後重試：\n' + (err && err.message ? err.message : String(err)),
+          isPrompt: false,
+          showCancel: false
+        });
+      }
     }
 
     async function openCompanionsModal() {
@@ -3560,8 +3638,6 @@
       document.getElementById('expAmount').value = '';
       document.getElementById('expNote').value = '';
       toggleClearBtn('expNote', 'expNoteClearBtn');
-      setSplitMode('equal');
-      document.querySelectorAll('.split-check').forEach(c => c.checked = true);
       recalcSplits();
 
       renderExpenses();
@@ -3583,21 +3659,14 @@
       await fsDeleteDoc('expenses', id);
     }
 
-    function getMemberLatestName(userId, fallbackName) {
-      const found = members.find(m => String(m.UserID) === String(userId));
-      return (found && found.DisplayName) ? found.DisplayName : fallbackName;
-    }
-
     function renderExpenses() {
       const keyword = document.getElementById('searchExpenseInput').value.trim().toLowerCase();
       const sortBy = document.getElementById('sortExpenseSelect').value;
       const filterPayer = document.getElementById('filterPayerSelect').value;
 
       let list = expenses.filter(e => {
-        const matchKey = !keyword ||
-          String(e.Title).toLowerCase().includes(keyword) ||
-          String(e.Note || '').toLowerCase().includes(keyword);
-        const matchPayer = (filterPayer === 'ALL') || (e.PayerID === filterPayer);
+        const matchKey = !keyword || String(e.Title).toLowerCase().includes(keyword) || String(e.Note || '').toLowerCase().includes(keyword);
+        const matchPayer = filterPayer === 'ALL' || String(e.PayerID) === String(filterPayer);
         return matchKey && matchPayer;
       });
 
@@ -3611,41 +3680,49 @@
 
       document.getElementById('totalExpenseBadge').innerText = `共 ${list.length} 筆`;
       const container = document.getElementById('expenseList');
-
       if (list.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-sm text-[#8C7A6B]">找不到符合條件的帳目明細</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-xs text-[#8C7A6B]">找不到符合條件的共同帳目，試試新增一筆花費吧！</div>`;
         return;
       }
 
-      container.innerHTML = list.map(item => {
+      container.innerHTML = list.map(exp => {
         let splits = [];
-        try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
-        const splitNames = splits.map(s => `${getMemberLatestName(s.userId, s.name)}(${item.Currency} ${formatExactAmount(s.originalShare)})`).join('、');
-        const latestPayerName = getMemberLatestName(item.PayerID, item.PayerName);
-        const exactEditedText = formatDisplayEditedTime(item.UpdatedAt || item.CreatedAt);
+        try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
+        const payerMember = members.find(m => String(m.UserID) === String(exp.PayerID));
+        const displayPayerName = payerMember ? payerMember.DisplayName : exp.PayerName;
+
+        const splitTags = splits.map(s => {
+          const mObj = members.find(m => String(m.UserID) === String(s.userId));
+          const displaySplitName = mObj ? mObj.DisplayName : s.name;
+          return `<span class="bg-[#F2ECE2] text-[#6E5C4F] text-[11px] px-2 py-0.5 rounded-md border border-[#E3DBD0]">${displaySplitName} (${exp.Currency} ${formatExactAmount(s.originalShare)})</span>`;
+        }).join(' ');
+        const formattedEditTime = formatDisplayEditedTime(exp.UpdatedAt);
 
         return `
-          <div class="journal-card rounded-2xl p-4">
+          <div class="journal-card rounded-2xl p-4 space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs text-[#8C7A6B]">${String(item.ConsumeDate).slice(0, 10)}</span>
-                  <span class="text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] px-2 py-0.5 rounded-md font-bold">${latestPayerName} 先墊</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#8C7A6B]">
+                  <span>📅 ${String(exp.ConsumeDate).slice(0, 10)}</span>
+                  <span>·</span>
+                  <span class="text-[#8C6447] font-bold">💳 ${displayPayerName} 代墊</span>
                 </div>
-                <h4 class="font-bold text-base mt-1 text-[#5A4A3F] break-words">${item.Title}</h4>
+                <h4 class="font-bold text-base text-[#5A4A3F] mt-0.5 break-words">${exp.Title}</h4>
               </div>
               <div class="text-right shrink-0">
-                <p class="font-bold text-base text-[#8C6447]">${item.Currency} ${formatExactAmount(item.OriginalAmount)}</p>
-                ${item.Currency !== 'TWD' ? `<p class="text-xs text-[#8C7A6B]">≈ NT$ ${formatExactAmount(item.TWDAmount)}</p>` : ''}
+                <p class="font-bold text-base text-[#8C6447]">${exp.Currency} ${formatExactAmount(exp.OriginalAmount)}</p>
+                ${exp.Currency !== 'TWD' ? `<p class="text-[11px] text-[#8C7A6B]">≈ NT$ ${formatExactAmount(exp.TWDAmount)}</p>` : ''}
               </div>
             </div>
-            <p class="text-xs text-[#7D6B5D] mt-2 pt-2 sketch-divider break-words">分擔：${splitNames}</p>
-            ${item.Note ? `<p class="text-xs text-[#8C7A6B] mt-1 break-words">備註：${item.Note}</p>` : ''}
-            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-[#F2ECE2] text-[11px] text-[#A89A8B]">
-              <span>編輯時間：${exactEditedText}</span>
-              <div class="flex gap-2 shrink-0">
-                <button onclick="startEditExpense('${item.ExpenseID}')" class="bg-[#F2ECE2] text-[#5A4A3F] px-2.5 py-0.5 rounded font-bold">✏️ 編輯</button>
-                <button onclick="deleteExpense('${item.ExpenseID}')" class="bg-[#FAF7F2] text-[#A89A8B] px-2.5 py-0.5 rounded hover:text-[#A65248]">✕ 刪除</button>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">${splitTags}</div>
+            ${exp.Note ? `<p class="text-xs text-[#7D6B5D] bg-[#FAF7F2] px-2.5 py-1 rounded-lg border border-[#EAE2D7] break-words">📝 ${exp.Note}</p>` : ''}
+
+            <div class="flex items-center justify-between gap-2 pt-2 sketch-divider">
+              <span class="text-[11px] text-[#8C7A6B] truncate">最後編輯：${formattedEditTime}</span>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="startEditExpense('${exp.ExpenseID}')" class="text-xs bg-[#F2ECE2] text-[#5A4A3F] px-2.5 py-1 rounded-lg hover:bg-[#E8E0D4]">✏️ 編輯</button>
+                <button onclick="deleteExpense('${exp.ExpenseID}')" class="text-xs bg-[#FAF7F2] text-[#A89A8B] px-2.5 py-1 rounded-lg hover:text-[#A65248]">✕ 刪除</button>
               </div>
             </div>
           </div>
@@ -3653,45 +3730,48 @@
       }).join('');
     }
 
+    // ========================================================
+    // 分頁 2B-2：費用結算與還款抵銷（精確小數不取整）
+    // ========================================================
     async function submitRepayment() {
       const fromId = document.getElementById('repayFrom').value;
       const toId = document.getElementById('repayTo').value;
       const repayDate = document.getElementById('repayDate').value;
-      const twdAmount = parseFloat(document.getElementById('repayAmount').value);
+      const amount = parseFloat(document.getElementById('repayAmount').value);
       const note = document.getElementById('repayNote').value.trim();
 
       if (fromId === toId) {
-        await openJournalModal({ message: '還款人與收款人不能是同一人！', isPrompt: false, showCancel: false });
+        await openJournalModal({ message: '還款人與收款人不能是同一位旅伴喔！', isPrompt: false, showCancel: false });
         return;
       }
-      if (!twdAmount || twdAmount <= 0) {
-        await openJournalModal({ message: '請輸入正確的還款金額！', isPrompt: false, showCancel: false });
+      if (!amount || amount <= 0) {
+        await openJournalModal({ message: '請輸入正確的已還款金額！', isPrompt: false, showCancel: false });
         return;
       }
-
-      const fromName = (members.find(m => m.UserID === fromId) || {}).DisplayName || '未知';
-      const toName = (members.find(m => m.UserID === toId) || {}).DisplayName || '未知';
 
       playClickSound();
+      const fromObj = members.find(m => m.UserID === fromId);
+      const toObj = members.find(m => m.UserID === toId);
+      const exactRepayAmt = toExactNumber(amount);
       const newId = 'RP_' + Date.now();
-      const nowStr = getLocalDateTimeStr();
-      const exactRepay = toExactNumber(twdAmount);
       const payload = {
-        RepayID: newId, GroupID: currentGroupId, RepayDate: repayDate,
-        FromID: fromId, FromName: fromName, ToID: toId, ToName: toName,
-        TWDAmount: exactRepay, Note: note, CreatedAt: nowStr
+        RepayID: newId, GroupID: currentGroupId,
+        FromUserID: fromId, FromUserName: fromObj ? fromObj.DisplayName : '旅伴',
+        ToUserID: toId, ToUserName: toObj ? toObj.DisplayName : '旅伴',
+        AmountTWD: exactRepayAmt, RepayDate: repayDate, Note: note
       };
-
       repayments.unshift(payload);
+
       document.getElementById('repayAmount').value = '';
       document.getElementById('repayNote').value = '';
       toggleClearBtn('repayNote', 'repayNoteClearBtn');
+
       renderSettlement();
       await fsUpsertDoc('repayments', newId, payload);
     }
 
     async function deleteRepayment(id) {
-      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？刪除後將重新計算欠款。', isPrompt: false, showCancel: true });
+      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？結算金額將會重新計算。', isPrompt: false, showCancel: true });
       if (!ok) return;
       repayments = repayments.filter(r => r.RepayID !== id);
       renderSettlement();
@@ -3699,135 +3779,123 @@
     }
 
     function renderSettlement() {
+      const stats = {};
+      members.forEach(m => { stats[m.UserID] = { name: m.DisplayName, paid: 0, owed: 0, net: 0 }; });
+
       let grandTotal = 0;
-      const ledger = {};
-
-      members.forEach(m => {
-        ledger[m.UserID] = { userId: m.UserID, name: m.DisplayName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-      });
-
       expenses.forEach(exp => {
         const twd = Number(exp.TWDAmount) || 0;
+        const rate = Number(exp.ExchangeRate) || 1;
         grandTotal += twd;
 
-        if (!ledger[exp.PayerID]) ledger[exp.PayerID] = { userId: exp.PayerID, name: getMemberLatestName(exp.PayerID, exp.PayerName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        ledger[exp.PayerID].paid += twd;
+        if (!stats[exp.PayerID]) stats[exp.PayerID] = { name: exp.PayerName, paid: 0, owed: 0, net: 0 };
+        stats[exp.PayerID].paid += twd;
 
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
-        const rate = Number(exp.ExchangeRate) || 1;
         const balancedTwds = computeBalancedTwdShares(twd, splits, rate);
+        splits.forEach((s, idx) => {
+          if (!stats[s.userId]) stats[s.userId] = { name: s.name, paid: 0, owed: 0, net: 0 };
+          const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
+          stats[s.userId].owed += shareVal;
+        });
+      });
 
-        if (Array.isArray(splits) && splits.length > 0) {
-          splits.forEach((s, idx) => {
-            if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-            const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
-            ledger[s.userId].owed += shareVal;
-          });
-        } else if (members.length > 0) {
-          const perMember = twd / members.length;
-          members.forEach(m => {
-            ledger[m.UserID].owed += perMember;
-          });
-        }
+      Object.keys(stats).forEach(uid => {
+        stats[uid].paid = toExactNumber(stats[uid].paid);
+        stats[uid].owed = toExactNumber(stats[uid].owed);
+        stats[uid].net = toExactNumber(stats[uid].paid - stats[uid].owed);
       });
 
       repayments.forEach(rp => {
-        const amt = Number(rp.TWDAmount) || 0;
-        if (!ledger[rp.FromID]) ledger[rp.FromID] = { userId: rp.FromID, name: getMemberLatestName(rp.FromID, rp.FromName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        if (!ledger[rp.ToID]) ledger[rp.ToID] = { userId: rp.ToID, name: getMemberLatestName(rp.ToID, rp.ToName), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        ledger[rp.FromID].repaidOut += amt;
-        ledger[rp.ToID].repaidIn += amt;
+        const amt = Number(rp.AmountTWD) || 0;
+        if (!stats[rp.FromUserID]) stats[rp.FromUserID] = { name: rp.FromUserName, paid: 0, owed: 0, net: 0 };
+        if (!stats[rp.ToUserID]) stats[rp.ToUserID] = { name: rp.ToUserName, paid: 0, owed: 0, net: 0 };
+        stats[rp.FromUserID].net = toExactNumber(stats[rp.FromUserID].net + amt);
+        stats[rp.ToUserID].net = toExactNumber(stats[rp.ToUserID].net - amt);
       });
 
       document.getElementById('grandTotalTWD').innerText = formatExactAmount(grandTotal);
 
-      const summaryEl = document.getElementById('memberSummaryList');
-      const debtors = [];
-      const creditors = [];
-
-      summaryEl.innerHTML = Object.values(ledger).map(person => {
-        const paidExact = toExactNumber(person.paid);
-        const owedExact = toExactNumber(person.owed);
-        const repaidOutExact = toExactNumber(person.repaidOut);
-        const repaidInExact = toExactNumber(person.repaidIn);
-        const net = toExactNumber((paidExact + repaidOutExact) - (owedExact + repaidInExact));
-
-        if (net < -EPSILON) debtors.push({ name: person.name, amount: toExactNumber(Math.abs(net)) });
-        if (net > EPSILON) creditors.push({ name: person.name, amount: net });
-
-        const netBadge = net > EPSILON
-          ? `<span class="text-xs font-bold text-[#6E7D5E]">尚應收回 $${formatExactAmount(net)}</span>`
-          : (net < -EPSILON
-            ? `<span class="text-xs font-bold text-[#8C6447]">尚需補付 $${formatExactAmount(Math.abs(net))}</span>`
-            : `<span class="text-xs text-[#8C7A6B]">已結清</span>`);
-
-        const repayInfo = (repaidOutExact > EPSILON || repaidInExact > EPSILON)
-          ? `<p class="text-[11px] text-[#6E7D5E]">已還 $${formatExactAmount(repaidOutExact)} ／ 已收 $${formatExactAmount(repaidInExact)}</p>`
-          : '';
-
+      document.getElementById('memberSummaryList').innerHTML = Object.values(stats).map(s => {
+        const isPos = s.net > EPSILON;
+        const isNeg = s.net < -EPSILON;
+        const badgeClass = isPos ? 'text-[#6E7D5E] bg-[#EEF2EA]' : (isNeg ? 'text-[#A65248] bg-[#FBF0EE]' : 'text-[#8C7A6B] bg-[#F2ECE2]');
+        const badgeText = isPos
+          ? `可收回 NT$ ${formatExactAmount(s.net)}`
+          : (isNeg ? `還需付 NT$ ${formatExactAmount(Math.abs(s.net))}` : '已結清');
         return `
-          <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-[#E3DBD0] last:border-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F2] p-3 rounded-xl border border-[#EAE2D7]">
             <div class="min-w-0">
-              <p class="font-bold text-sm text-[#5A4A3F] truncate">${person.name}</p>
-              <p class="text-xs text-[#8C7A6B]">代墊 $${formatExactAmount(paidExact)} ／ 應付 $${formatExactAmount(owedExact)}</p>
-              ${repayInfo}
+              <p class="font-bold text-sm text-[#5A4A3F] truncate">${s.name}</p>
+              <p class="text-xs text-[#8C7A6B]">先墊 $${formatExactAmount(s.paid)} · 應分擔 $${formatExactAmount(s.owed)}</p>
             </div>
-            <div class="shrink-0">${netBadge}</div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${badgeClass}">${badgeText}</span>
           </div>
         `;
       }).join('');
 
-      debtors.sort((a, b) => b.amount - a.amount);
-      creditors.sort((a, b) => b.amount - a.amount);
+      const debtors = [], creditors = [];
+      Object.keys(stats).forEach(uid => {
+        const net = toExactNumber(stats[uid].net);
+        if (net < -EPSILON) debtors.push({ name: stats[uid].name, amount: Math.abs(net) });
+        else if (net > EPSILON) creditors.push({ name: stats[uid].name, amount: net });
+      });
 
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
-        if (payAmt > EPSILON) {
-          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
+        const pay = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
+        if (pay > EPSILON) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
         }
-        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
-        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
+        debtors[i].amount = toExactNumber(debtors[i].amount - pay);
+        creditors[j].amount = toExactNumber(creditors[j].amount - pay);
         if (debtors[i].amount <= EPSILON) i++;
         if (creditors[j].amount <= EPSILON) j++;
       }
 
-      const transferEl = document.getElementById('transferPlanList');
-      if (transfers.length === 0) {
-        transferEl.innerHTML = `<p class="text-sm text-[#6E7D5E] font-bold text-center py-4">🎉 所有款項均已結清平衡，目前無需轉帳！</p>`;
-      } else {
-        transferEl.innerHTML = transfers.map(t => `
-          <div class="bg-[#FAF7F2] border border-dashed border-[#CBBBA6] rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="text-sm min-w-0">
-              <span class="font-bold text-[#8C6447]">${t.from}</span>
-              <span class="text-[#7D6B5D] mx-1">➔ 轉帳給</span>
-              <span class="font-bold text-[#6E7D5E]">${t.to}</span>
+      const planEl = document.getElementById('transferPlanList');
+      planEl.innerHTML = transfers.length === 0
+        ? `<div class="text-center py-4 text-xs text-[#6E7D5E] font-bold">🎉 太棒了！所有共同帳目與還款皆已完全結清！</div>`
+        : transfers.map(t => `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FBF0EE] border border-[#E8C9C4] p-3 rounded-xl">
+              <div class="flex items-center gap-1.5 text-sm min-w-0 flex-wrap">
+                <span class="font-bold text-[#A65248]">${t.from}</span>
+                <span class="text-xs text-[#8C7A6B]">轉帳給</span>
+                <span class="font-bold text-[#6E7D5E]">${t.to}</span>
+              </div>
+              <span class="font-bold text-base text-[#8C6447] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
             </div>
-            <span class="font-bold text-base text-[#5A4A3F] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
-          </div>
-        `).join('');
-      }
+          `).join('');
 
-      const rpSection = document.getElementById('repaymentHistorySection');
-      const rpList = document.getElementById('repaymentList');
+      const repaySec = document.getElementById('repaymentHistorySection');
+      const repayListEl = document.getElementById('repaymentList');
       if (repayments.length === 0) {
-        rpSection.style.display = 'none';
+        repaySec.style.display = 'none';
       } else {
-        rpSection.style.display = 'block';
-        rpList.innerHTML = repayments.map(r => `
-          <div class="bg-[#FAF7F2] border border-[#E3DBD0] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
-            <div class="min-w-0">
-              <span class="text-[#8C7A6B] mr-1">${String(r.RepayDate).slice(0, 10)}</span>
-              <strong>${getMemberLatestName(r.FromID, r.FromName)}</strong> 還給 <strong>${getMemberLatestName(r.ToID, r.ToName)}</strong>
-              <span class="text-[#6E7D5E] font-bold ml-1">NT$ ${formatExactAmount(r.TWDAmount)}</span>
-              ${r.Note ? `<span class="text-[#8C7A6B] ml-1">(${r.Note})</span>` : ''}
+        repaySec.style.display = 'block';
+        repayListEl.innerHTML = repayments.map(r => {
+          const fromM = members.find(m => String(m.UserID) === String(r.FromUserID));
+          const toM = members.find(m => String(m.UserID) === String(r.ToUserID));
+          const dispFrom = fromM ? fromM.DisplayName : r.FromUserName;
+          const dispTo = toM ? toM.DisplayName : r.ToUserName;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] px-3 py-2 rounded-xl border border-[#EAE2D7] text-xs">
+              <div class="min-w-0">
+                <p class="font-bold text-[#5A4A3F] truncate">${dispFrom} ➔ ${dispTo} <span class="text-[#6E7D5E]">NT$ ${formatExactAmount(r.AmountTWD)}</span></p>
+                <p class="text-[11px] text-[#8C7A6B] truncate">${String(r.RepayDate).slice(0, 10)} ${r.Note ? '· ' + r.Note : ''}</p>
+              </div>
+              <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-1.5 py-0.5 shrink-0">✕</button>
             </div>
-            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] shrink-0">✕</button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
+    }
+
+    // 啟動瀏覽器地理定位靜默預熱（僅取得許可狀態，不干擾畫面）
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' }).catch(() => {});
     }
   </script>
 </body>
