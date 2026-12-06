@@ -345,11 +345,11 @@
                 </div>
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">花費金額（原幣）</label>
-                  <input type="number" id="pExpAmount" oninput="updatePersonalTwdPreview()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+                  <input type="number" step="any" id="pExpAmount" oninput="updatePersonalTwdPreview()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
                 </div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-                <span>匯率：1 <span id="pExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="pExpRate" value="1" oninput="updatePersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+                <span>匯率：1 <span id="pExpRateLabel">TWD</span> ≈ <input type="number" step="any" id="pExpRate" value="1" oninput="updatePersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
                 <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="pExpTwdPreview">0</span></span>
               </div>
             </div>
@@ -435,11 +435,11 @@
                   </div>
                   <div class="min-w-0">
                     <label class="block text-xs text-[#8C7A6B] mb-1">代墊總金額（原幣）</label>
-                    <input type="number" id="expAmount" oninput="recalcSplits()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+                    <input type="number" step="any" id="expAmount" oninput="recalcSplits()" placeholder="0" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-                  <span>匯率：1 <span id="expRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="expRate" value="1" oninput="recalcSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+                  <span>匯率：1 <span id="expRateLabel">TWD</span> ≈ <input type="number" step="any" id="expRate" value="1" oninput="recalcSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
                   <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="expTwdPreview">0</span></span>
                 </div>
               </div>
@@ -540,7 +540,7 @@
                 </div>
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">已還款金額 (NT$)</label>
-                  <input type="number" id="repayAmount" placeholder="例如：1000" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-sm font-bold text-[#7A8B6B]">
+                  <input type="number" step="any" id="repayAmount" placeholder="例如：1000" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-sm font-bold text-[#7A8B6B]">
                 </div>
               </div>
               <div class="min-w-0">
@@ -648,11 +648,11 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">花費金額（原幣）</label>
-                <input type="number" id="editPExpAmount" oninput="updateEditPersonalTwdPreview()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+                <input type="number" step="any" id="editPExpAmount" oninput="updateEditPersonalTwdPreview()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-              <span>匯率：1 <span id="editPExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editPExpRate" value="1" oninput="updateEditPersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+              <span>匯率：1 <span id="editPExpRateLabel">TWD</span> ≈ <input type="number" step="any" id="editPExpRate" value="1" oninput="updateEditPersonalTwdPreview()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
               <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editPExpTwdPreview">0</span></span>
             </div>
           </div>
@@ -705,11 +705,11 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">代墊總金額（原幣）</label>
-                <input type="number" id="editExpAmount" oninput="recalcEditSplits()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
+                <input type="number" step="any" id="editExpAmount" oninput="recalcEditSplits()" class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-2 text-sm font-bold text-[#8C6447]">
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[#7D6B5D] pt-1">
-              <span>匯率：1 <span id="editExpRateLabel">TWD</span> ≈ <input type="number" step="0.0001" id="editExpRate" value="1" oninput="recalcEditSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
+              <span>匯率：1 <span id="editExpRateLabel">TWD</span> ≈ <input type="number" step="any" id="editExpRate" value="1" oninput="recalcEditSplits()" class="w-20 bg-[#FFFDF9] border border-[#E3DBD0] rounded px-1.5 py-0.5 text-center text-[#5A4A3F]"> TWD</span>
               <span class="font-bold text-[#5A4A3F]">約合台幣 $<span id="editExpTwdPreview">0</span></span>
             </div>
           </div>
@@ -860,26 +860,45 @@
     const osrmInFlight = new Set();
 
     // ========================================================
-    // 分攤金額計算算式（對齊旅人共同手札均分與各自金額計算邏輯）
+    // 小數精確計算輔助函式（不四捨五入、不無條件捨去、不無條件進位）
     // ========================================================
+    const EPSILON = 1e-9;
+
+    function toExactNumber(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return 0;
+      // 消除 IEEE 754 浮點運算尾端極小誤差（如 0.30000000000000004）
+      return Number(n.toPrecision(12));
+    }
+
+    function formatExactAmount(val) {
+      const clean = toExactNumber(val);
+      if (Math.abs(clean) < EPSILON) return '0';
+      return clean.toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 10
+      });
+    }
+
     function computeBalancedOriginalShares(totalAmount, activeCount) {
       if (activeCount <= 0) return [];
       const safeTotal = Number(totalAmount) || 0;
       if (safeTotal <= 0) return Array(activeCount).fill(0);
-      const perPerson = Math.round(safeTotal / activeCount);
-      return Array(activeCount).fill(perPerson);
+      const exactShare = toExactNumber(safeTotal / activeCount);
+      return Array(activeCount).fill(exactShare);
     }
 
     function computeBalancedTwdShares(twdAmount, sharesList, exchangeRate) {
       if (!Array.isArray(sharesList) || sharesList.length === 0) return [];
       const rate = Number(exchangeRate) || 1;
-      const targetTwd = Math.round(Number(twdAmount) || 0);
-      const allEqual = sharesList.every(s => Number(s.originalShare) === Number(sharesList[0].originalShare));
+      const targetTwd = Number(twdAmount) || 0;
+      const firstOrig = Number(sharesList[0].originalShare) || 0;
+      const allEqual = sharesList.every(s => Math.abs((Number(s.originalShare) || 0) - firstOrig) < EPSILON);
       if (allEqual && sharesList.length > 0 && targetTwd > 0) {
-        const equalTwd = Math.round(targetTwd / sharesList.length);
-        return sharesList.map(() => equalTwd);
+        const exactEqualTwd = toExactNumber(targetTwd / sharesList.length);
+        return sharesList.map(() => exactEqualTwd);
       }
-      return sharesList.map(s => Math.round((Number(s.originalShare) || 0) * rate));
+      return sharesList.map(s => toExactNumber((Number(s.originalShare) || 0) * rate));
     }
 
     // ========================================================
@@ -1250,19 +1269,19 @@
 
       const currency = 'TWD';
       const exchangeRate = 1;
-      const originalAmount = parsed.amount;
-      const twdAmount = Math.round(originalAmount * exchangeRate);
+      const originalAmount = toExactNumber(parsed.amount);
+      const twdAmount = toExactNumber(originalAmount * exchangeRate);
       const balancedOrigShares = computeBalancedOriginalShares(originalAmount, participantList.length);
       const rawSplits = participantList.map((m, idx) => ({
         userId: m.UserID,
         name: m.DisplayName,
-        originalShare: balancedOrigShares[idx] || 0
+        originalShare: balancedOrigShares[idx] ?? 0
       }));
       const balancedTwdShares = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
 
       const splits = rawSplits.map((s, idx) => ({
         ...s,
-        twdShare: balancedTwdShares[idx] || 0
+        twdShare: balancedTwdShares[idx] ?? 0
       }));
 
       const dateStr = consumeDate || formatDateStr(new Date());
@@ -1287,7 +1306,7 @@
 
       const dupCheck = expenses.some(e =>
         String(e.Title) === payload.Title &&
-        Number(e.TWDAmount) === payload.TWDAmount &&
+        Math.abs((Number(e.TWDAmount) || 0) - payload.TWDAmount) < EPSILON &&
         String(e.PayerID) === payload.PayerID &&
         String(e.ConsumeDate) === payload.ConsumeDate &&
         Math.abs(Date.now() - Number(String(e.ExpenseID).replace(/\D/g, '').slice(-13) || 0)) < 5000
@@ -1465,8 +1484,7 @@
         if (data && data.rates) {
           Object.keys(ratesToTWD).forEach(curr => {
             if (data.rates[curr]) {
-              const rawRate = 1 / data.rates[curr];
-              ratesToTWD[curr] = rawRate < 0.01 ? Number(rawRate.toFixed(6)) : Number(rawRate.toFixed(4));
+              ratesToTWD[curr] = toExactNumber(1 / data.rates[curr]);
             }
           });
         }
@@ -2884,13 +2902,13 @@
     function updatePersonalTwdPreview() {
       const amt = parseFloat(document.getElementById('pExpAmount').value) || 0;
       const rate = parseFloat(document.getElementById('pExpRate').value) || 1;
-      document.getElementById('pExpTwdPreview').innerText = Math.round(amt * rate).toLocaleString();
+      document.getElementById('pExpTwdPreview').innerText = formatExactAmount(amt * rate);
     }
 
     function updateEditPersonalTwdPreview() {
       const amt = parseFloat(document.getElementById('editPExpAmount').value) || 0;
       const rate = parseFloat(document.getElementById('editPExpRate').value) || 1;
-      document.getElementById('editPExpTwdPreview').innerText = Math.round(amt * rate).toLocaleString();
+      document.getElementById('editPExpTwdPreview').innerText = formatExactAmount(amt * rate);
     }
 
     async function editPersonalBudget() {
@@ -2909,7 +2927,7 @@
         return;
       }
 
-      personalBudgetTWD = Math.round(val);
+      personalBudgetTWD = toExactNumber(val);
       renderPersonalDashboard();
 
       const nowStr = getLocalDateTimeStr();
@@ -2964,13 +2982,15 @@
       }
 
       playClickSound();
-      const twdAmount = Math.round(originalAmount * exchangeRate);
+      const exactOrig = toExactNumber(originalAmount);
+      const exactRate = toExactNumber(exchangeRate);
+      const twdAmount = toExactNumber(exactOrig * exactRate);
       const nowStr = getLocalDateTimeStr();
       const existing = personalExpenses.find(p => p.PExpID === targetId);
       const payload = {
         PExpID: targetId, GroupID: currentGroupId, UserID: currentUser.userId,
         ConsumeDate: consumeDate, Title: title, Currency: currency,
-        OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
+        OriginalAmount: exactOrig, ExchangeRate: exactRate, TWDAmount: twdAmount,
         Note: note, CreatedAt: (existing && existing.CreatedAt) || nowStr,
         UpdatedAt: nowStr
       };
@@ -2996,13 +3016,15 @@
       }
 
       playClickSound();
-      const twdAmount = Math.round(originalAmount * exchangeRate);
+      const exactOrig = toExactNumber(originalAmount);
+      const exactRate = toExactNumber(exchangeRate);
+      const twdAmount = toExactNumber(exactOrig * exactRate);
       const nowStr = getLocalDateTimeStr();
       const newId = 'PE_' + Date.now();
       const payload = {
         PExpID: newId, GroupID: currentGroupId, UserID: currentUser.userId,
         ConsumeDate: consumeDate, Title: title, Currency: currency,
-        OriginalAmount: originalAmount, ExchangeRate: exchangeRate, TWDAmount: twdAmount,
+        OriginalAmount: exactOrig, ExchangeRate: exactRate, TWDAmount: twdAmount,
         Note: note, CreatedAt: nowStr, UpdatedAt: nowStr
       };
       personalExpenses.unshift(payload);
@@ -3027,25 +3049,29 @@
     }
 
     function renderPersonalDashboard() {
-      const ownTotal = personalExpenses.reduce((sum, item) => sum + (Number(item.TWDAmount) || 0), 0);
+      const ownTotal = toExactNumber(personalExpenses.reduce((sum, item) => sum + (Number(item.TWDAmount) || 0), 0));
 
       let sharedTotal = 0;
       expenses.forEach(exp => {
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
-        const twdAmount = Math.round(Number(exp.TWDAmount) || 0);
+        const twdAmount = Number(exp.TWDAmount) || 0;
         const rate = Number(exp.ExchangeRate) || 1;
         const balancedTwds = computeBalancedTwdShares(twdAmount, splits, rate);
         splits.forEach((s, idx) => {
-          if (s.userId === currentUser.userId) sharedTotal += Number(balancedTwds[idx] ?? s.twdShare) || 0;
+          if (s.userId === currentUser.userId) {
+            const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
+            sharedTotal += shareVal;
+          }
         });
       });
+      sharedTotal = toExactNumber(sharedTotal);
 
-      const totalSpent = Math.round(ownTotal + sharedTotal);
-      document.getElementById('pOwnOnlyTotal').innerText = Math.round(ownTotal).toLocaleString();
-      document.getElementById('pSharedOnlyTotal').innerText = Math.round(sharedTotal).toLocaleString();
-      document.getElementById('pGrandTotal').innerText = totalSpent.toLocaleString();
-      document.getElementById('pBudgetDisplay').innerText = personalBudgetTWD.toLocaleString();
+      const totalSpent = toExactNumber(ownTotal + sharedTotal);
+      document.getElementById('pOwnOnlyTotal').innerText = formatExactAmount(ownTotal);
+      document.getElementById('pSharedOnlyTotal').innerText = formatExactAmount(sharedTotal);
+      document.getElementById('pGrandTotal').innerText = formatExactAmount(totalSpent);
+      document.getElementById('pBudgetDisplay').innerText = formatExactAmount(personalBudgetTWD);
 
       const bar = document.getElementById('pBudgetBar');
       const pctEl = document.getElementById('pBudgetPercent');
@@ -3057,18 +3083,19 @@
         gapEl.innerText = '剩餘預算：尚未設定';
         gapEl.className = 'text-xs font-bold text-[#8C7A6B]';
       } else {
-        const pct = Math.min(100, Math.round((totalSpent / personalBudgetTWD) * 100));
-        const diff = personalBudgetTWD - totalSpent;
-        bar.style.width = `${pct}%`;
-        pctEl.innerText = `已使用預算 ${Math.round((totalSpent / personalBudgetTWD) * 100)}%`;
+        const rawPct = (totalSpent / personalBudgetTWD) * 100;
+        const barWidth = Math.min(100, Math.max(0, rawPct));
+        const diff = toExactNumber(personalBudgetTWD - totalSpent);
+        bar.style.width = `${barWidth}%`;
+        pctEl.innerText = `已使用預算 ${formatExactAmount(rawPct)}%`;
 
         if (diff >= 0) {
-          bar.className = pct > 85 ? 'bg-[#C4925A] h-full transition-all duration-500' : 'bg-[#7A8B6B] h-full transition-all duration-500';
-          gapEl.innerText = `剩餘預算：NT$ ${diff.toLocaleString()}`;
+          bar.className = rawPct > 85 ? 'bg-[#C4925A] h-full transition-all duration-500' : 'bg-[#7A8B6B] h-full transition-all duration-500';
+          gapEl.innerText = `剩餘預算：NT$ ${formatExactAmount(diff)}`;
           gapEl.className = 'text-xs font-bold text-[#6E7D5E]';
         } else {
           bar.className = 'bg-[#A65248] h-full transition-all duration-500';
-          gapEl.innerText = `⚠️ 超出預算：NT$ ${Math.abs(diff).toLocaleString()}`;
+          gapEl.innerText = `⚠️ 超出預算：NT$ ${formatExactAmount(Math.abs(diff))}`;
           gapEl.className = 'text-xs font-bold text-[#A65248]';
         }
       }
@@ -3106,8 +3133,8 @@
             ${item.Note ? `<p class="text-xs text-[#7D6B5D] mt-0.5 truncate">${item.Note}</p>` : ''}
           </div>
           <div class="text-right shrink-0">
-            <p class="font-bold text-sm text-[#8C6447]">${item.Currency} ${Number(item.OriginalAmount).toLocaleString()}</p>
-            ${item.Currency !== 'TWD' ? `<p class="text-[11px] text-[#8C7A6B]">≈ NT$ ${Number(item.TWDAmount).toLocaleString()}</p>` : ''}
+            <p class="font-bold text-sm text-[#8C6447]">${item.Currency} ${formatExactAmount(item.OriginalAmount)}</p>
+            ${item.Currency !== 'TWD' ? `<p class="text-[11px] text-[#8C7A6B]">≈ NT$ ${formatExactAmount(item.TWDAmount)}</p>` : ''}
             <div class="flex justify-end gap-1.5 mt-1.5">
               <button onclick="startEditPersonalExpense('${item.PExpID}')" class="text-[11px] bg-[#F2ECE2] text-[#5A4A3F] px-2 py-0.5 rounded">✏️ 編輯</button>
               <button onclick="deletePersonalExpense('${item.PExpID}')" class="text-[11px] bg-[#FAF7F2] text-[#A89A8B] px-2 py-0.5 rounded hover:text-[#A65248]">✕ 刪除</button>
@@ -3118,7 +3145,7 @@
     }
 
     // ========================================================
-    // 分頁 2B：共同帳本（計算算式對齊旅人共同手札）
+    // 分頁 2B：共同帳本（小數精確算式，無四捨五入/無條件捨去/無條件進位）
     // ========================================================
     function renderMemberSelectors() {
       const optionsHtml = members.map(m =>
@@ -3144,7 +3171,7 @@
             <input type="checkbox" class="split-check accent-[#8C6447] w-4 h-4 shrink-0" value="${m.UserID}" data-name="${m.DisplayName}" checked onchange="recalcSplits()">
             <span class="truncate">${m.DisplayName}</span>
           </label>
-          <input type="number" step="0.01" id="split-amt-${m.UserID}" oninput="checkCustomSum()" class="w-24 shrink-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2 py-1 text-right text-sm font-bold text-[#5A4A3F]" ${splitMode === 'equal' ? 'readonly' : ''}>
+          <input type="number" step="any" id="split-amt-${m.UserID}" oninput="checkCustomSum()" class="w-24 shrink-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2 py-1 text-right text-sm font-bold text-[#5A4A3F]" ${splitMode === 'equal' ? 'readonly' : ''}>
         </div>
       `).join('');
       recalcSplits();
@@ -3162,7 +3189,7 @@
               <input type="checkbox" class="edit-split-check accent-[#8C6447] w-4 h-4 shrink-0" value="${m.UserID}" data-name="${m.DisplayName}" ${isChecked ? 'checked' : ''} onchange="recalcEditSplits()">
               <span class="truncate">${m.DisplayName}</span>
             </label>
-            <input type="number" step="0.01" id="edit-split-amt-${m.UserID}" value="${amtVal}" oninput="checkEditCustomSum()" class="w-24 shrink-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2 py-1 text-right text-sm font-bold text-[#5A4A3F]" ${editSplitMode === 'equal' ? 'readonly' : ''}>
+            <input type="number" step="any" id="edit-split-amt-${m.UserID}" value="${amtVal}" oninput="checkEditCustomSum()" class="w-24 shrink-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2 py-1 text-right text-sm font-bold text-[#5A4A3F]" ${editSplitMode === 'equal' ? 'readonly' : ''}>
           </div>
         `;
       }).join('');
@@ -3183,7 +3210,7 @@
     function recalcEditSplits() {
       const total = parseFloat(document.getElementById('editExpAmount').value) || 0;
       const rate = parseFloat(document.getElementById('editExpRate').value) || 1;
-      document.getElementById('editExpTwdPreview').innerText = Math.round(total * rate).toLocaleString();
+      document.getElementById('editExpTwdPreview').innerText = formatExactAmount(total * rate);
 
       const checks = Array.from(document.querySelectorAll('.edit-split-check'));
       const activeChecks = checks.filter(c => c.checked);
@@ -3214,7 +3241,7 @@
       document.querySelectorAll('.edit-split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`edit-split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > 1) ? 'block' : 'none';
+      document.getElementById('editSplitWarning').style.display = (Math.abs(sum - total) > EPSILON) ? 'block' : 'none';
     }
 
     async function addManualMember() {
@@ -3263,7 +3290,7 @@
     function recalcSplits() {
       const total = parseFloat(document.getElementById('expAmount').value) || 0;
       const rate = parseFloat(document.getElementById('expRate').value) || 1;
-      document.getElementById('expTwdPreview').innerText = Math.round(total * rate).toLocaleString();
+      document.getElementById('expTwdPreview').innerText = formatExactAmount(total * rate);
 
       const checks = Array.from(document.querySelectorAll('.split-check'));
       const activeChecks = checks.filter(c => c.checked);
@@ -3294,7 +3321,7 @@
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) sum += parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0;
       });
-      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > 1) ? 'block' : 'none';
+      document.getElementById('splitWarning').style.display = (Math.abs(sum - total) > EPSILON) ? 'block' : 'none';
     }
 
     function startEditExpense(id) {
@@ -3355,7 +3382,7 @@
       let checkSum = 0;
       document.querySelectorAll('.edit-split-check').forEach(c => {
         if (c.checked) {
-          const origShare = parseFloat(document.getElementById(`edit-split-amt-${c.value}`).value) || 0;
+          const origShare = toExactNumber(parseFloat(document.getElementById(`edit-split-amt-${c.value}`).value) || 0);
           const mObj = members.find(m => String(m.UserID) === String(c.value));
           const latestName = mObj ? mObj.DisplayName : c.dataset.name;
           checkSum += origShare;
@@ -3371,23 +3398,25 @@
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > 1) {
+      if (editSplitMode === 'custom' && Math.abs(checkSum - originalAmount) > EPSILON) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
 
       playClickSound();
-      const twdAmount = Math.round(originalAmount * exchangeRate);
-      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
+      const exactOrig = toExactNumber(originalAmount);
+      const exactRate = toExactNumber(exchangeRate);
+      const twdAmount = toExactNumber(exactOrig * exactRate);
+      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exactRate);
       const splits = rawSplits.map((s, idx) => ({
         ...s,
-        twdShare: balancedTwds[idx] || 0
+        twdShare: balancedTwds[idx] ?? 0
       }));
 
       const nowStr = getLocalDateTimeStr();
       const payload = {
         ExpenseID: targetId, GroupID: currentGroupId, ConsumeDate: consumeDate,
-        Title: title, Currency: currency, OriginalAmount: originalAmount, ExchangeRate: exchangeRate,
+        Title: title, Currency: currency, OriginalAmount: exactOrig, ExchangeRate: exactRate,
         TWDAmount: twdAmount, PayerID: payerId, PayerName: payerName,
         SplitsJSON: JSON.stringify(splits), Note: note, UpdatedAt: nowStr
       };
@@ -3422,7 +3451,7 @@
       let checkSum = 0;
       document.querySelectorAll('.split-check').forEach(c => {
         if (c.checked) {
-          const origShare = parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0;
+          const origShare = toExactNumber(parseFloat(document.getElementById(`split-amt-${c.value}`).value) || 0);
           const mObj = members.find(m => String(m.UserID) === String(c.value));
           const latestName = mObj ? mObj.DisplayName : c.dataset.name;
           checkSum += origShare;
@@ -3438,24 +3467,26 @@
         await openJournalModal({ message: '請至少勾選一位分擔旅伴！', isPrompt: false, showCancel: false });
         return;
       }
-      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > 1) {
+      if (splitMode === 'custom' && Math.abs(checkSum - originalAmount) > EPSILON) {
         await openJournalModal({ message: '各自金額加總與代墊總金額不符，請檢查後再儲存！', isPrompt: false, showCancel: false });
         return;
       }
 
       playClickSound();
-      const twdAmount = Math.round(originalAmount * exchangeRate);
-      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
+      const exactOrig = toExactNumber(originalAmount);
+      const exactRate = toExactNumber(exchangeRate);
+      const twdAmount = toExactNumber(exactOrig * exactRate);
+      const balancedTwds = computeBalancedTwdShares(twdAmount, rawSplits, exactRate);
       const splits = rawSplits.map((s, idx) => ({
         ...s,
-        twdShare: balancedTwds[idx] || 0
+        twdShare: balancedTwds[idx] ?? 0
       }));
 
       const nowStr = getLocalDateTimeStr();
       const newId = 'EX_' + Date.now();
       const payload = {
         ExpenseID: newId, GroupID: currentGroupId, ConsumeDate: consumeDate,
-        Title: title, Currency: currency, OriginalAmount: originalAmount, ExchangeRate: exchangeRate,
+        Title: title, Currency: currency, OriginalAmount: exactOrig, ExchangeRate: exactRate,
         TWDAmount: twdAmount, PayerID: payerId, PayerName: payerName,
         SplitsJSON: JSON.stringify(splits), Note: note, UpdatedAt: nowStr
       };
@@ -3525,7 +3556,7 @@
       container.innerHTML = list.map(item => {
         let splits = [];
         try { splits = typeof item.SplitsJSON === 'string' ? JSON.parse(item.SplitsJSON) : (item.SplitsJSON || []); } catch (e) {}
-        const splitNames = splits.map(s => `${getMemberLatestName(s.userId, s.name)}(${item.Currency} ${s.originalShare})`).join('、');
+        const splitNames = splits.map(s => `${getMemberLatestName(s.userId, s.name)}(${item.Currency} ${formatExactAmount(s.originalShare)})`).join('、');
         const latestPayerName = getMemberLatestName(item.PayerID, item.PayerName);
         const exactEditedText = formatDisplayEditedTime(item.UpdatedAt || item.CreatedAt);
 
@@ -3540,8 +3571,8 @@
                 <h4 class="font-bold text-base mt-1 text-[#5A4A3F] break-words">${item.Title}</h4>
               </div>
               <div class="text-right shrink-0">
-                <p class="font-bold text-base text-[#8C6447]">${item.Currency} ${Number(item.OriginalAmount).toLocaleString()}</p>
-                ${item.Currency !== 'TWD' ? `<p class="text-xs text-[#8C7A6B]">≈ NT$ ${Number(item.TWDAmount).toLocaleString()}</p>` : ''}
+                <p class="font-bold text-base text-[#8C6447]">${item.Currency} ${formatExactAmount(item.OriginalAmount)}</p>
+                ${item.Currency !== 'TWD' ? `<p class="text-xs text-[#8C7A6B]">≈ NT$ ${formatExactAmount(item.TWDAmount)}</p>` : ''}
               </div>
             </div>
             <p class="text-xs text-[#7D6B5D] mt-2 pt-2 sketch-divider break-words">分擔：${splitNames}</p>
@@ -3580,10 +3611,11 @@
       playClickSound();
       const newId = 'RP_' + Date.now();
       const nowStr = getLocalDateTimeStr();
+      const exactRepay = toExactNumber(twdAmount);
       const payload = {
         RepayID: newId, GroupID: currentGroupId, RepayDate: repayDate,
         FromID: fromId, FromName: fromName, ToID: toId, ToName: toName,
-        TWDAmount: twdAmount, Note: note, CreatedAt: nowStr
+        TWDAmount: exactRepay, Note: note, CreatedAt: nowStr
       };
 
       repayments.unshift(payload);
@@ -3624,7 +3656,8 @@
         if (Array.isArray(splits) && splits.length > 0) {
           splits.forEach((s, idx) => {
             if (!ledger[s.userId]) ledger[s.userId] = { userId: s.userId, name: getMemberLatestName(s.userId, s.name), paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-            ledger[s.userId].owed += Number(balancedTwds[idx] ?? s.twdShare) || 0;
+            const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
+            ledger[s.userId].owed += shareVal;
           });
         } else if (members.length > 0) {
           const perMember = twd / members.length;
@@ -3642,34 +3675,37 @@
         ledger[rp.ToID].repaidIn += amt;
       });
 
-      document.getElementById('grandTotalTWD').innerText = Math.round(grandTotal).toLocaleString();
+      document.getElementById('grandTotalTWD').innerText = formatExactAmount(grandTotal);
 
       const summaryEl = document.getElementById('memberSummaryList');
       const debtors = [];
       const creditors = [];
 
       summaryEl.innerHTML = Object.values(ledger).map(person => {
-        const paidRound = Math.round(person.paid);
-        const owedRound = Math.round(person.owed);
-        const net = (paidRound + Math.round(person.repaidOut)) - (owedRound + Math.round(person.repaidIn));
-        if (net < -1) debtors.push({ name: person.name, amount: Math.abs(net) });
-        if (net > 1) creditors.push({ name: person.name, amount: net });
+        const paidExact = toExactNumber(person.paid);
+        const owedExact = toExactNumber(person.owed);
+        const repaidOutExact = toExactNumber(person.repaidOut);
+        const repaidInExact = toExactNumber(person.repaidIn);
+        const net = toExactNumber((paidExact + repaidOutExact) - (owedExact + repaidInExact));
 
-        const netBadge = net > 0
-          ? `<span class="text-xs font-bold text-[#6E7D5E]">尚應收回 $${net.toLocaleString()}</span>`
-          : (net < 0
-            ? `<span class="text-xs font-bold text-[#8C6447]">尚需補付 $${Math.abs(net).toLocaleString()}</span>`
+        if (net < -EPSILON) debtors.push({ name: person.name, amount: toExactNumber(Math.abs(net)) });
+        if (net > EPSILON) creditors.push({ name: person.name, amount: net });
+
+        const netBadge = net > EPSILON
+          ? `<span class="text-xs font-bold text-[#6E7D5E]">尚應收回 $${formatExactAmount(net)}</span>`
+          : (net < -EPSILON
+            ? `<span class="text-xs font-bold text-[#8C6447]">尚需補付 $${formatExactAmount(Math.abs(net))}</span>`
             : `<span class="text-xs text-[#8C7A6B]">已結清</span>`);
 
-        const repayInfo = (person.repaidOut > 0 || person.repaidIn > 0)
-          ? `<p class="text-[11px] text-[#6E7D5E]">已還 $${Math.round(person.repaidOut).toLocaleString()} ／ 已收 $${Math.round(person.repaidIn).toLocaleString()}</p>`
+        const repayInfo = (repaidOutExact > EPSILON || repaidInExact > EPSILON)
+          ? `<p class="text-[11px] text-[#6E7D5E]">已還 $${formatExactAmount(repaidOutExact)} ／ 已收 $${formatExactAmount(repaidInExact)}</p>`
           : '';
 
         return `
           <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-[#E3DBD0] last:border-0">
             <div class="min-w-0">
               <p class="font-bold text-sm text-[#5A4A3F] truncate">${person.name}</p>
-              <p class="text-xs text-[#8C7A6B]">代墊 $${paidRound.toLocaleString()} ／ 應付 $${owedRound.toLocaleString()}</p>
+              <p class="text-xs text-[#8C7A6B]">代墊 $${formatExactAmount(paidExact)} ／ 應付 $${formatExactAmount(owedExact)}</p>
               ${repayInfo}
             </div>
             <div class="shrink-0">${netBadge}</div>
@@ -3683,12 +3719,14 @@
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const payAmt = Math.min(debtors[i].amount, creditors[j].amount);
-        if (payAmt > 0) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(payAmt) });
-        debtors[i].amount -= payAmt;
-        creditors[j].amount -= payAmt;
-        if (debtors[i].amount <= 1) i++;
-        if (creditors[j].amount <= 1) j++;
+        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
+        if (payAmt > EPSILON) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
+        }
+        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
+        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
+        if (debtors[i].amount <= EPSILON) i++;
+        if (creditors[j].amount <= EPSILON) j++;
       }
 
       const transferEl = document.getElementById('transferPlanList');
@@ -3702,7 +3740,7 @@
               <span class="text-[#7D6B5D] mx-1">➔ 轉帳給</span>
               <span class="font-bold text-[#6E7D5E]">${t.to}</span>
             </div>
-            <span class="font-bold text-base text-[#5A4A3F] shrink-0">NT$ ${t.amount.toLocaleString()}</span>
+            <span class="font-bold text-base text-[#5A4A3F] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
           </div>
         `).join('');
       }
@@ -3718,7 +3756,7 @@
             <div class="min-w-0">
               <span class="text-[#8C7A6B] mr-1">${String(r.RepayDate).slice(0, 10)}</span>
               <strong>${getMemberLatestName(r.FromID, r.FromName)}</strong> 還給 <strong>${getMemberLatestName(r.ToID, r.ToName)}</strong>
-              <span class="text-[#6E7D5E] font-bold ml-1">NT$ ${Number(r.TWDAmount).toLocaleString()}</span>
+              <span class="text-[#6E7D5E] font-bold ml-1">NT$ ${formatExactAmount(r.TWDAmount)}</span>
               ${r.Note ? `<span class="text-[#8C7A6B] ml-1">(${r.Note})</span>` : ''}
             </div>
             <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] shrink-0">✕</button>
