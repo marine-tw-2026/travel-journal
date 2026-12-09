@@ -53,6 +53,28 @@
       -webkit-appearance: none;
     }
 
+    /* 日期欄位為空（重置）時自動顯示「請選擇」 */
+    input[type="date"] {
+      position: relative;
+      min-height: 2.15rem;
+    }
+    input[type="date"][data-empty="true"] {
+      color: transparent !important;
+    }
+    input[type="date"][data-empty="true"]::-webkit-datetime-edit {
+      color: transparent !important;
+    }
+    input[type="date"][data-empty="true"]::before {
+      content: attr(data-placeholder);
+      color: #A89A8B;
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font-size: 0.82rem;
+    }
+
     .journal-card {
       background-color: #FFFDF9;
       border: 1.5px solid #E3DBD0;
@@ -256,11 +278,11 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div class="min-w-0">
               <label class="block text-[11px] text-[#8C7A6B] mb-0.5">出發日期</label>
-              <input type="date" id="tripStartDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#5A4A3F] block">
+              <input type="date" id="tripStartDate" data-placeholder="請選擇" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#5A4A3F] block">
             </div>
             <div class="min-w-0">
               <label class="block text-[11px] text-[#8C7A6B] mb-0.5">結束日期</label>
-              <input type="date" id="tripEndDate" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#5A4A3F] block">
+              <input type="date" id="tripEndDate" data-placeholder="請選擇" onchange="onTripDateRangeChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#5A4A3F] block">
             </div>
           </div>
         </div>
@@ -384,7 +406,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-                <input type="date" id="pExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+                <input type="date" id="pExpDate" data-placeholder="請選擇" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
@@ -480,7 +502,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-                  <input type="date" id="expDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+                  <input type="date" id="expDate" data-placeholder="請選擇" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
                 </div>
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
@@ -619,7 +641,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">還款日期</label>
-                  <input type="date" id="repayDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-sm text-[#5A4A3F] block">
+                  <input type="date" id="repayDate" data-placeholder="請選擇" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-sm text-[#5A4A3F] block">
                 </div>
                 <div class="min-w-0">
                   <label class="block text-xs text-[#8C7A6B] mb-1">已還款金額 (NT$)</label>
@@ -741,7 +763,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-              <input type="date" id="editPExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+              <input type="date" id="editPExpDate" data-placeholder="請選擇" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
@@ -801,7 +823,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費日期</label>
-              <input type="date" id="editExpDate" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
+              <input type="date" id="editExpDate" data-placeholder="請選擇" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-3 py-2 text-sm text-[#5A4A3F] block">
             </div>
             <div class="min-w-0">
               <label class="block text-xs text-[#8C7A6B] mb-1">消費項目</label>
@@ -1017,6 +1039,42 @@
     let modalResolver = null;
     const osrmRouteCache = new Map();
     const osrmInFlight = new Set();
+
+    // ========================================================
+    // 日期欄位重置狀態（空值顯示「請選擇」）同步控制
+    // ========================================================
+    function syncDateInputEmptyState(el) {
+      if (!el) return;
+      const isEmpty = !String(el.value || '').trim();
+      el.setAttribute('data-empty', isEmpty ? 'true' : 'false');
+    }
+
+    function setDateInputValue(elOrId, val) {
+      const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+      if (!el) return;
+      el.value = val || '';
+      syncDateInputEmptyState(el);
+    }
+
+    function syncAllDateInputsEmptyState() {
+      document.querySelectorAll('input[type="date"]').forEach(el => {
+        if (!el.getAttribute('data-placeholder')) {
+          el.setAttribute('data-placeholder', '請選擇');
+        }
+        syncDateInputEmptyState(el);
+      });
+    }
+
+    function initDateInputListeners() {
+      document.querySelectorAll('input[type="date"]').forEach(el => {
+        if (!el.getAttribute('data-placeholder')) {
+          el.setAttribute('data-placeholder', '請選擇');
+        }
+        syncDateInputEmptyState(el);
+        el.addEventListener('input', () => syncDateInputEmptyState(el));
+        el.addEventListener('change', () => syncDateInputEmptyState(el));
+      });
+    }
 
     function cloneDefaultPackingItems() {
       return DEFAULT_PACKING_ITEMS.map((item, idx) => ({
@@ -1445,14 +1503,27 @@
     }
 
     async function onTripDateRangeChange() {
-      const startVal = document.getElementById('tripStartDate').value;
-      const endVal = document.getElementById('tripEndDate').value;
-      if (!startVal) return;
+      const startInput = document.getElementById('tripStartDate');
+      const endInput = document.getElementById('tripEndDate');
+      const startVal = startInput.value;
+      const endVal = endInput.value;
+
+      syncDateInputEmptyState(startInput);
+      syncDateInputEmptyState(endInput);
+
+      // 若任一日期欄位被重置（清空），保留空白狀態並顯示「請選擇」
+      if (!startVal || !endVal) {
+        tripStartDate = startVal || '';
+        tripEndDate = endVal || '';
+        renderDayOptions();
+        renderItinerary();
+        return;
+      }
 
       tripStartDate = startVal;
-      if (!endVal || endVal < startVal) {
+      if (endVal < startVal) {
         tripEndDate = startVal;
-        document.getElementById('tripEndDate').value = tripEndDate;
+        setDateInputValue(endInput, tripEndDate);
       } else {
         tripEndDate = endVal;
       }
@@ -1467,7 +1538,7 @@
     }
 
     async function saveTripRangeLocal() {
-      if (isDemoTrialMode || !currentGroupId) return;
+      if (isDemoTrialMode || !currentGroupId || !tripStartDate || !tripEndDate) return;
       try {
         localStorage.setItem(`tripRange_${currentGroupId}`, JSON.stringify({
           start: tripStartDate,
@@ -1506,8 +1577,8 @@
       if (!selectedDay || selectedDay === 'ALL' || Number(selectedDay) > maxTripDays) {
         selectedDay = '1';
       }
-      document.getElementById('tripStartDate').value = tripStartDate;
-      document.getElementById('tripEndDate').value = tripEndDate;
+      setDateInputValue('tripStartDate', tripStartDate);
+      setDateInputValue('tripEndDate', tripEndDate);
     }
 
     // ========================================================
@@ -1638,10 +1709,12 @@
     // 初始化與生命週期
     // ========================================================
     window.onload = async function () {
+      initDateInputListeners();
+
       const today = formatDateStr(new Date());
-      document.getElementById('expDate').value = today;
-      document.getElementById('repayDate').value = today;
-      document.getElementById('pExpDate').value = today;
+      setDateInputValue('expDate', today);
+      setDateInputValue('repayDate', today);
+      setDateInputValue('pExpDate', today);
 
       loadPackingStateLocal();
 
@@ -1664,6 +1737,7 @@
       renderDayOptions();
       renderAllViews();
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
 
       await initLiff();
       applyDemoTrialUiState();
@@ -1845,8 +1919,8 @@
             tripStartDate = cloudStart;
             tripEndDate = cloudEnd;
             maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
-            document.getElementById('tripStartDate').value = tripStartDate;
-            document.getElementById('tripEndDate').value = tripEndDate;
+            setDateInputValue('tripStartDate', tripStartDate);
+            setDateInputValue('tripEndDate', tripEndDate);
             try {
               localStorage.setItem(`tripRange_${targetGid}`, JSON.stringify({
                 start: tripStartDate,
@@ -1922,9 +1996,11 @@
         });
         if (highestDay > maxTripDays) {
           maxTripDays = highestDay;
-          tripEndDate = addDaysToDateStr(tripStartDate, maxTripDays - 1);
-          document.getElementById('tripEndDate').value = tripEndDate;
-          await saveTripRangeLocal();
+          if (tripStartDate) {
+            tripEndDate = addDaysToDateStr(tripStartDate, maxTripDays - 1);
+            setDateInputValue('tripEndDate', tripEndDate);
+            await saveTripRangeLocal();
+          }
         }
 
         renderDayOptions();
@@ -1949,6 +2025,7 @@
       renderSettlement();
       renderPersonalDashboard();
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
     }
 
     // ========================================================
@@ -2636,6 +2713,7 @@
         renderSettlement();
       }
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
     }
 
     function switchLedgerSubTab(sub) {
@@ -2653,6 +2731,7 @@
       if (sub === 'personal') renderPersonalDashboard();
       if (sub === 'shared') renderSettlement();
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
     }
 
     function switchSharedView(view) {
@@ -2669,6 +2748,7 @@
 
       if (view === 'settle') renderSettlement();
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
     }
 
     function toggleAccordion(id, forceOpen) {
@@ -2679,6 +2759,7 @@
       el.style.display = shouldOpen ? 'block' : 'none';
       if (icon) icon.innerText = shouldOpen ? '收合 ▲' : '展開 ▼';
       syncAllClearBtns();
+      syncAllDateInputsEmptyState();
     }
 
     function updateCurrencyRate(prefix) {
@@ -2694,17 +2775,20 @@
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
-      const currentVal = select.value || '1';
-      let html = '';
+      const currentVal = select.value;
+      const hasRange = Boolean(tripStartDate && tripEndDate);
+      let html = `<option value="" ${!currentVal ? 'selected' : ''}>請選擇</option>`;
       for (let d = 1; d <= maxTripDays; d++) {
-        const dtStr = getDateForDayNumber(d);
-        html += `<option value="${d}" ${String(d) === String(currentVal) ? 'selected' : ''}>Day ${d}（${formatChineseDate(dtStr)}）</option>`;
+        const dtLabel = hasRange ? `（${formatChineseDate(getDateForDayNumber(d))}）` : '';
+        html += `<option value="${d}" ${String(d) === String(currentVal) ? 'selected' : ''}>Day ${d}${dtLabel}</option>`;
       }
       select.innerHTML = html;
 
       const summaryEl = document.getElementById('tripRangeSummary');
       if (summaryEl) {
-        summaryEl.innerText = `${formatChineseDate(tripStartDate)} ～ ${formatChineseDate(tripEndDate)}（共 ${maxTripDays} 天）`;
+        summaryEl.innerText = hasRange
+          ? `${formatChineseDate(tripStartDate)} ～ ${formatChineseDate(tripEndDate)}（共 ${maxTripDays} 天）`
+          : '請選擇出發與結束日期';
       }
     }
 
@@ -3338,11 +3422,12 @@
       editingPExpId = null;
       editingExpId = null;
 
+      const hasRange = Boolean(tripStartDate && tripEndDate);
       const daySelect = document.getElementById('editItinDay');
-      let dayHtml = '';
+      let dayHtml = `<option value="" ${!item.Day ? 'selected' : ''}>請選擇</option>`;
       for (let d = 1; d <= maxTripDays; d++) {
-        const dtStr = getDateForDayNumber(d);
-        dayHtml += `<option value="${d}" ${String(d) === String(item.Day) ? 'selected' : ''}>Day ${d}（${formatChineseDate(dtStr)}）</option>`;
+        const dtLabel = hasRange ? `（${formatChineseDate(getDateForDayNumber(d))}）` : '';
+        dayHtml += `<option value="${d}" ${String(d) === String(item.Day) ? 'selected' : ''}>Day ${d}${dtLabel}</option>`;
       }
       daySelect.innerHTML = dayHtml;
 
@@ -3381,6 +3466,10 @@
       const place = document.getElementById('editItinPlace').value.trim();
       const userNote = document.getElementById('editItinNote').value.trim();
 
+      if (!day) {
+        await openJournalModal({ message: '請先選擇行程日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!place) {
         await openJournalModal({ message: '請輸入或搜尋地點名稱！', isPrompt: false, showCancel: false });
         return;
@@ -3427,6 +3516,10 @@
       const place = document.getElementById('itinPlace').value.trim();
       const userNote = document.getElementById('itinNote').value.trim();
 
+      if (!day) {
+        await openJournalModal({ message: '請先選擇行程日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!place) {
         await openJournalModal({ message: '請輸入或搜尋地點名稱！', isPrompt: false, showCancel: false });
         return;
@@ -3476,12 +3569,13 @@
         selectedDay = '1';
       }
 
+      const hasRange = Boolean(tripStartDate && tripEndDate);
       const filterBar = document.getElementById('dayFilterBar');
       let barHtml = '';
       for (let d = 1; d <= maxTripDays; d++) {
         const dStr = String(d);
-        const dtStr = getDateForDayNumber(d);
-        barHtml += `<button onclick="filterDay('${dStr}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${selectedDay === dStr ? 'bg-[#8C6447] text-white border-[#8C6447]' : 'bg-[#FFFDF9] text-[#7D6B5D] border-[#E3DBD0]'}">Day ${d} · ${formatChineseDate(dtStr)}</button>`;
+        const dtLabel = hasRange ? ` · ${formatChineseDate(getDateForDayNumber(d))}` : '';
+        barHtml += `<button onclick="filterDay('${dStr}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${selectedDay === dStr ? 'bg-[#8C6447] text-white border-[#8C6447]' : 'bg-[#FFFDF9] text-[#7D6B5D] border-[#E3DBD0]'}">Day ${d}${dtLabel}</button>`;
       }
       filterBar.innerHTML = barHtml;
 
@@ -3607,7 +3701,7 @@
           ? `${meta.lat},${meta.lon}`
           : buildGooglePlaceQuery(item.Place, meta);
         const singleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQueryForMap)}`;
-        const itemDateStr = getDateForDayNumber(item.Day);
+        const itemDateLabel = hasRange ? ` · ${formatChineseDate(getDateForDayNumber(item.Day))}` : '';
         const hasCoord = Boolean(meta.lat && meta.lon);
         const locateBtnText = hasCoord ? '✅已定位・按一下取消' : '❎未定位・按一下開啟';
         const locateBtnStyle = hasCoord
@@ -3619,7 +3713,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="bg-[#F2ECE2] border border-[#E3DBD0] text-[#8C6447] text-xs font-bold px-2.5 py-0.5 rounded-lg">Day ${item.Day} · ${formatChineseDate(itemDateStr)}</span>
+                  <span class="bg-[#F2ECE2] border border-[#E3DBD0] text-[#8C6447] text-xs font-bold px-2.5 py-0.5 rounded-lg">Day ${item.Day}${itemDateLabel}</span>
                 </div>
 
                 <p class="text-base font-bold text-[#5A4A3F] mt-1.5">⏰ ${String(item.Time).slice(0, 5)}</p>
@@ -3710,7 +3804,7 @@
       editingItinId = null;
       editingExpId = null;
 
-      document.getElementById('editPExpDate').value = String(item.ConsumeDate).slice(0, 10);
+      setDateInputValue('editPExpDate', String(item.ConsumeDate || '').slice(0, 10));
       document.getElementById('editPExpTitle').value = item.Title;
       toggleClearBtn('editPExpTitle', 'editPExpTitleClearBtn');
       document.getElementById('editPExpCurrency').value = item.Currency || 'TWD';
@@ -3739,6 +3833,10 @@
       const exchangeRate = parseFloat(document.getElementById('editPExpRate').value) || 1;
       const note = document.getElementById('editPExpNote').value.trim();
 
+      if (!consumeDate) {
+        await openJournalModal({ message: '請選擇消費日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!title || !originalAmount || originalAmount <= 0) {
         await openJournalModal({ message: '請輸入消費項目與正確金額！', isPrompt: false, showCancel: false });
         return;
@@ -3773,6 +3871,10 @@
       const exchangeRate = parseFloat(document.getElementById('pExpRate').value) || 1;
       const note = document.getElementById('pExpNote').value.trim();
 
+      if (!consumeDate) {
+        await openJournalModal({ message: '請選擇消費日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!title || !originalAmount || originalAmount <= 0) {
         await openJournalModal({ message: '請輸入消費項目與正確金額！', isPrompt: false, showCancel: false });
         return;
@@ -4098,7 +4200,7 @@
       editingItinId = null;
       editingPExpId = null;
 
-      document.getElementById('editExpDate').value = String(item.ConsumeDate).slice(0, 10);
+      setDateInputValue('editExpDate', String(item.ConsumeDate || '').slice(0, 10));
       document.getElementById('editExpTitle').value = item.Title;
       toggleClearBtn('editExpTitle', 'editExpTitleClearBtn');
       document.getElementById('editExpCurrency').value = item.Currency || 'TWD';
@@ -4140,6 +4242,10 @@
       const payerName = payerObj ? payerObj.DisplayName : '未知旅伴';
       const note = document.getElementById('editExpNote').value.trim();
 
+      if (!consumeDate) {
+        await openJournalModal({ message: '請選擇消費日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!title || !originalAmount || originalAmount <= 0) {
         await openJournalModal({ message: '請輸入消費項目與正確的代墊金額！', isPrompt: false, showCancel: false });
         return;
@@ -4209,6 +4315,10 @@
       const payerName = payerObj ? payerObj.DisplayName : '未知旅伴';
       const note = document.getElementById('expNote').value.trim();
 
+      if (!consumeDate) {
+        await openJournalModal({ message: '請選擇消費日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (!title || !originalAmount || originalAmount <= 0) {
         await openJournalModal({ message: '請輸入消費項目與正確的代墊金額！', isPrompt: false, showCancel: false });
         return;
@@ -4327,25 +4437,24 @@
         return `
           <div class="journal-card rounded-2xl p-4 space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#8C7A6B]">
-                  <span>📅 ${String(exp.ConsumeDate).slice(0, 10)}</span>
-                  <span>·</span>
-                  <span class="text-[#8C6447] font-bold">💳 ${displayPayerName} 代墊</span>
-                </div>
-                <h4 class="font-bold text-base text-[#5A4A3F] mt-0.5 break-words">${exp.Title}</h4>
+              <div class="min-w-0 flex-1">
+                <span class="text-xs text-[#8C7A6B]">${String(exp.ConsumeDate).slice(0, 10)}</span>
+                <h4 class="font-bold text-base text-[#5A4A3F] break-words">${exp.Title}</h4>
               </div>
               <div class="text-right shrink-0">
                 <p class="font-bold text-base text-[#8C6447]">${exp.Currency} ${formatExactAmount(exp.OriginalAmount)}</p>
-                ${exp.Currency !== 'TWD' ? `<p class="text-[11px] text-[#8C7A6B]">≈ NT$ ${formatExactAmount(exp.TWDAmount)}</p>` : ''}
+                ${exp.Currency !== 'TWD' ? `<p class="text-xs text-[#8C7A6B]">≈ NT$ ${formatExactAmount(exp.TWDAmount)}</p>` : ''}
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-1.5 pt-1">${splitTags}</div>
-            ${exp.Note ? `<p class="text-xs text-[#7D6B5D] bg-[#FAF7F2] px-2.5 py-1 rounded-lg border border-[#EAE2D7] break-words">📝 ${exp.Note}</p>` : ''}
+            <div class="text-xs text-[#7D6B5D] flex flex-wrap items-center gap-1.5 pt-1 sketch-divider">
+              <span>💳 代墊：<strong class="text-[#5A4A3F]">${displayPayerName}</strong></span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${splitTags}</div>
+            ${exp.Note ? `<p class="text-xs text-[#8C7A6B] bg-[#FAF7F2] px-2.5 py-1.5 rounded-lg border border-[#EAE2D7] break-words">📝 ${exp.Note}</p>` : ''}
 
-            <div class="flex items-center justify-between gap-2 pt-2 sketch-divider">
-              <span class="text-[11px] text-[#8C7A6B] truncate">最後編輯：${formattedEditTime}</span>
+            <div class="flex items-center justify-between gap-2 pt-1.5">
+              <span class="text-[10px] text-[#A89A8B]">編輯：${formattedEditTime}</span>
               <div class="flex gap-1.5 shrink-0">
                 <button onclick="startEditExpense('${exp.ExpenseID}')" class="text-xs bg-[#F2ECE2] text-[#5A4A3F] px-2.5 py-1 rounded-lg hover:bg-[#E8E0D4]">✏️ 編輯</button>
                 <button onclick="deleteExpense('${exp.ExpenseID}')" class="text-xs bg-[#FAF7F2] text-[#A89A8B] px-2.5 py-1 rounded-lg hover:text-[#A65248]">✕ 刪除</button>
@@ -4357,20 +4466,24 @@
     }
 
     // ========================================================
-    // 分頁 2B-2：費用結算與還款抵銷（精確小數不取整）
+    // 共同帳本結算與還款
     // ========================================================
     async function submitRepayment() {
       const fromId = document.getElementById('repayFrom').value;
       const toId = document.getElementById('repayTo').value;
-      const date = document.getElementById('repayDate').value;
-      const amount = parseFloat(document.getElementById('repayAmount').value);
+      const dateStr = document.getElementById('repayDate').value;
+      const amountTWD = parseFloat(document.getElementById('repayAmount').value);
       const note = document.getElementById('repayNote').value.trim();
 
+      if (!dateStr) {
+        await openJournalModal({ message: '請選擇還款日期！', isPrompt: false, showCancel: false });
+        return;
+      }
       if (fromId === toId) {
         await openJournalModal({ message: '還款人與收款人不能是同一位旅伴喔！', isPrompt: false, showCancel: false });
         return;
       }
-      if (!amount || amount <= 0) {
+      if (!amountTWD || amountTWD <= 0) {
         await openJournalModal({ message: '請輸入正確的還款台幣金額！', isPrompt: false, showCancel: false });
         return;
       }
@@ -4378,26 +4491,27 @@
       playClickSound();
       const fromObj = members.find(m => m.UserID === fromId);
       const toObj = members.find(m => m.UserID === toId);
-      const exactAmount = toExactNumber(amount);
-      const nowStr = getLocalDateTimeStr();
+      const exactRepay = toExactNumber(amountTWD);
       const newId = 'RP_' + Date.now();
+      const nowStr = getLocalDateTimeStr();
+
       const payload = {
-        RepayID: newId, GroupID: currentGroupId, RepayDate: date,
+        RepayID: newId, GroupID: currentGroupId, RepayDate: dateStr,
         FromID: fromId, FromName: fromObj ? fromObj.DisplayName : '旅伴',
         ToID: toId, ToName: toObj ? toObj.DisplayName : '旅伴',
-        TWDAmount: exactAmount, Note: note, CreatedAt: nowStr
+        AmountTWD: exactRepay, Note: note, CreatedAt: nowStr
       };
       repayments.unshift(payload);
-
       document.getElementById('repayAmount').value = '';
       document.getElementById('repayNote').value = '';
       toggleClearBtn('repayNote', 'repayNoteClearBtn');
+
       renderSettlement();
       await fsUpsertDoc('repayments', newId, payload);
     }
 
     async function deleteRepayment(id) {
-      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？', isPrompt: false, showCancel: true });
+      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？結算金額將會重新計算。', isPrompt: false, showCancel: true });
       if (!ok) return;
       repayments = repayments.filter(r => r.RepayID !== id);
       renderSettlement();
@@ -4405,128 +4519,151 @@
     }
 
     function renderSettlement() {
-      let grandTotal = 0;
       const stats = {};
-      members.forEach(m => { stats[m.UserID] = { name: m.DisplayName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 }; });
+      members.forEach(m => {
+        stats[m.UserID] = {
+          userId: m.UserID, name: m.DisplayName,
+          paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0
+        };
+      });
 
+      let grandTotal = 0;
       expenses.forEach(exp => {
         const twd = Number(exp.TWDAmount) || 0;
         const rate = Number(exp.ExchangeRate) || 1;
         grandTotal += twd;
-        const payerMember = members.find(m => String(m.UserID) === String(exp.PayerID));
-        const latestPayerName = payerMember ? payerMember.DisplayName : exp.PayerName;
-        if (!stats[exp.PayerID]) stats[exp.PayerID] = { name: latestPayerName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        stats[exp.PayerID].name = latestPayerName;
-        stats[exp.PayerID].paid += twd;
+
+        if (!stats[exp.PayerID]) {
+          stats[exp.PayerID] = { userId: exp.PayerID, name: exp.PayerName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
+        }
+        stats[exp.PayerID].paidTWD += twd;
 
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
         const balancedTwds = computeBalancedTwdShares(twd, splits, rate);
         splits.forEach((s, idx) => {
-          const mObj = members.find(m => String(m.UserID) === String(s.userId));
-          const latestSplitName = mObj ? mObj.DisplayName : s.name;
-          if (!stats[s.userId]) stats[s.userId] = { name: latestSplitName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-          stats[s.userId].name = latestSplitName;
+          if (!stats[s.userId]) {
+            stats[s.userId] = { userId: s.userId, name: s.name, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
+          }
           const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
-          stats[s.userId].owed += shareVal;
+          stats[s.userId].owedTWD += shareVal;
         });
       });
 
       repayments.forEach(rp => {
-        const amt = Number(rp.TWDAmount) || 0;
-        const fromMember = members.find(m => String(m.UserID) === String(rp.FromID));
-        const toMember = members.find(m => String(m.UserID) === String(rp.ToID));
-        const latestFromName = fromMember ? fromMember.DisplayName : rp.FromName;
-        const latestToName = toMember ? toMember.DisplayName : rp.ToName;
-        if (!stats[rp.FromID]) stats[rp.FromID] = { name: latestFromName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        if (!stats[rp.ToID]) stats[rp.ToID] = { name: latestToName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
-        stats[rp.FromID].name = latestFromName;
-        stats[rp.ToID].name = latestToName;
-        stats[rp.FromID].repaidOut += amt;
-        stats[rp.ToID].repaidIn += amt;
+        const amt = Number(rp.AmountTWD) || 0;
+        if (!stats[rp.FromID]) stats[rp.FromID] = { userId: rp.FromID, name: rp.FromName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
+        if (!stats[rp.ToID]) stats[rp.ToID] = { userId: rp.ToID, name: rp.ToName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
+        stats[rp.FromID].repaidOutTWD += amt;
+        stats[rp.ToID].repaidInTWD += amt;
       });
 
       document.getElementById('grandTotalTWD').innerText = formatExactAmount(grandTotal);
 
-      const summaryContainer = document.getElementById('memberSummaryList');
+      const summaryList = document.getElementById('memberSummaryList');
       const debtors = [];
       const creditors = [];
 
-      summaryContainer.innerHTML = Object.entries(stats).map(([uid, st]) => {
-        const paidExact = toExactNumber(st.paid);
-        const owedExact = toExactNumber(st.owed);
-        const net = toExactNumber((st.paid - st.owed) + (st.repaidOut - st.repaidIn));
-        if (net < -EPSILON) debtors.push({ id: uid, name: st.name, amount: Math.abs(net) });
-        if (net > EPSILON) creditors.push({ id: uid, name: st.name, amount: net });
+      summaryList.innerHTML = Object.values(stats).map(st => {
+        const mObj = members.find(m => String(m.UserID) === String(st.userId));
+        const latestName = mObj ? mObj.DisplayName : st.name;
 
-        const netBadge = net > EPSILON
-          ? `<span class="text-[#6E7D5E] font-bold">待收回 +$${formatExactAmount(net)}</span>`
+        const paid = toExactNumber(st.paidTWD);
+        const owed = toExactNumber(st.owedTWD);
+        const rOut = toExactNumber(st.repaidOutTWD);
+        const rIn = toExactNumber(st.repaidInTWD);
+        const net = toExactNumber((paid - owed) + (rOut - rIn));
+
+        if (net < -EPSILON) debtors.push({ id: st.userId, name: latestName, amount: Math.abs(net) });
+        if (net > EPSILON) creditors.push({ id: st.userId, name: latestName, amount: net });
+
+        const badge = net > EPSILON
+          ? `<span class="text-xs font-bold text-[#6E7D5E] bg-[#EEF2EA] px-2.5 py-1 rounded-full">應收回 NT$ ${formatExactAmount(net)}</span>`
           : net < -EPSILON
-            ? `<span class="text-[#A65248] font-bold">待補付 -$${formatExactAmount(Math.abs(net))}</span>`
-            : `<span class="text-[#8C7A6B] font-bold">已結清 $0</span>`;
+            ? `<span class="text-xs font-bold text-[#A65248] bg-[#FBF0EE] px-2.5 py-1 rounded-full">待支付 NT$ ${formatExactAmount(Math.abs(net))}</span>`
+            : `<span class="text-xs font-bold text-[#8C7A6B] bg-[#F2ECE2] px-2.5 py-1 rounded-full">已結清 ✨</span>`;
 
         return `
-          <div class="bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl p-3 flex items-center justify-between gap-2 text-sm">
-            <div class="min-w-0">
-              <p class="font-bold text-[#5A4A3F] truncate">${st.name}</p>
-              <p class="text-xs text-[#8C7A6B]">代墊 $${formatExactAmount(paidExact)} · 應分擔 $${formatExactAmount(owedExact)}</p>
+          <div class="bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-bold text-sm text-[#5A4A3F] truncate">${latestName}</p>
+              ${badge}
             </div>
-            <div class="text-right shrink-0">${netBadge}</div>
+            <p class="text-[11px] text-[#8C7A6B]">先墊 NT$ ${formatExactAmount(paid)} ｜ 應分擔 NT$ ${formatExactAmount(owed)}</p>
+            ${(rOut > 0 || rIn > 0) ? `<p class="text-[11px] text-[#7A8B6B]">中途已還出 NT$ ${formatExactAmount(rOut)} ｜ 已收回 NT$ ${formatExactAmount(rIn)}</p>` : ''}
           </div>
         `;
       }).join('');
 
       debtors.sort((a, b) => b.amount - a.amount);
       creditors.sort((a, b) => b.amount - a.amount);
+
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
+        const d = debtors[i];
+        const c = creditors[j];
+        const payAmt = toExactNumber(Math.min(d.amount, c.amount));
         if (payAmt > EPSILON) {
-          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
+          transfers.push({ fromId: d.id, fromName: d.name, toId: c.id, toName: c.name, amount: payAmt });
         }
-        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
-        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
-        if (debtors[i].amount <= EPSILON) i++;
-        if (creditors[j].amount <= EPSILON) j++;
+        d.amount = toExactNumber(d.amount - payAmt);
+        c.amount = toExactNumber(c.amount - payAmt);
+        if (d.amount <= EPSILON) i++;
+        if (c.amount <= EPSILON) j++;
       }
 
-      const planContainer = document.getElementById('transferPlanList');
-      planContainer.innerHTML = transfers.length === 0
-        ? `<div class="text-center py-4 text-sm text-[#6E7D5E] font-bold">🎉 太棒了！所有旅伴帳目皆已兩清！</div>`
-        : transfers.map(t => `
-            <div class="flex items-center justify-between gap-2 bg-[#EEF2EA] border border-[#D4DEC9] px-3.5 py-2.5 rounded-xl text-sm">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-bold text-[#A65248] truncate">${t.from}</span>
-                <span class="text-[#8C7A6B] text-xs shrink-0">➔ 轉給</span>
-                <span class="font-bold text-[#6E7D5E] truncate">${t.to}</span>
-              </div>
-              <span class="font-bold text-base text-[#5A4A3F] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
+      const transferBox = document.getElementById('transferPlanList');
+      if (transfers.length === 0) {
+        transferBox.innerHTML = `<div class="text-center py-6 text-xs text-[#6E7D5E] bg-[#EEF2EA]/60 rounded-xl border border-dashed border-[#D4DEC9]">🎉 太棒了！目前所有共同旅費皆已結清！</div>`;
+      } else {
+        transferBox.innerHTML = transfers.map(t => `
+          <div class="bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl flex items-center justify-between gap-2">
+            <div class="text-sm min-w-0">
+              <strong class="text-[#A65248]">${t.fromName}</strong>
+              <span class="text-[#8C7A6B] mx-1">➔ 轉給</span>
+              <strong class="text-[#6E7D5E]">${t.toName}</strong>
             </div>
-          `).join('');
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-bold text-sm text-[#8C6447]">NT$ ${formatExactAmount(t.amount)}</span>
+              <button onclick="quickFillRepay('${t.fromId}', '${t.toId}', ${t.amount})" class="text-[11px] bg-[#7A8B6B] text-white px-2.5 py-1 rounded-lg font-bold">登錄還款</button>
+            </div>
+          </div>
+        `).join('');
+      }
 
-      const histSec = document.getElementById('repaymentHistorySection');
+      const historySec = document.getElementById('repaymentHistorySection');
       const repayListEl = document.getElementById('repaymentList');
       if (repayments.length === 0) {
-        histSec.style.display = 'none';
+        historySec.style.display = 'none';
       } else {
-        histSec.style.display = 'block';
-        repayListEl.innerHTML = repayments.map(r => {
-          const fromM = members.find(m => String(m.UserID) === String(r.FromID));
-          const toM = members.find(m => String(m.UserID) === String(r.ToID));
-          const fName = fromM ? fromM.DisplayName : r.FromName;
-          const tName = toM ? toM.DisplayName : r.ToName;
+        historySec.style.display = 'block';
+        repayListEl.innerHTML = repayments.map(rp => {
+          const fromObj = members.find(m => String(m.UserID) === String(rp.FromID));
+          const toObj = members.find(m => String(m.UserID) === String(rp.ToID));
+          const fName = fromObj ? fromObj.DisplayName : rp.FromName;
+          const tName = toObj ? toObj.DisplayName : rp.ToName;
           return `
-            <div class="bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] px-3 py-2 rounded-xl text-xs">
               <div class="min-w-0">
-                <p class="font-bold text-[#5A4A3F] truncate">${fName} ➔ ${tName} <span class="text-[#6E7D5E]">NT$ ${formatExactAmount(r.TWDAmount)}</span></p>
-                <p class="text-[11px] text-[#8C7A6B] truncate">📅 ${String(r.RepayDate).slice(0, 10)} ${r.Note ? '· ' + r.Note : ''}</p>
+                <span class="text-[#8C7A6B] mr-1.5">${String(rp.RepayDate).slice(0, 10)}</span>
+                <strong class="text-[#5A4A3F]">${fName}</strong> 還給 <strong class="text-[#5A4A3F]">${tName}</strong>
+                <span class="font-bold text-[#6E7D5E] ml-1">NT$ ${formatExactAmount(rp.AmountTWD)}</span>
+                ${rp.Note ? `<span class="text-[#8C7A6B] ml-1">(${rp.Note})</span>` : ''}
               </div>
-              <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-2 py-1 shrink-0">✕</button>
+              <button onclick="deleteRepayment('${rp.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-1.5 shrink-0">✕</button>
             </div>
           `;
         }).join('');
       }
+    }
+
+    function quickFillRepay(fromId, toId, amt) {
+      toggleAccordion('repayFormBody', true);
+      document.getElementById('repayFrom').value = fromId;
+      document.getElementById('repayTo').value = toId;
+      document.getElementById('repayAmount').value = toExactNumber(amt);
+      document.getElementById('repayFormBody').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   </script>
 </body>
