@@ -1801,12 +1801,12 @@
           currentGroupId = validQueryGroup;
           hasExplicitGroupId = true;
           isDemoTrialMode = false;
-          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.groupId) {
           currentGroupId = context.groupId;
           hasExplicitGroupId = true;
           isDemoTrialMode = false;
-          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組（${currentGroupId.slice(0, 8)}...）`;
         } else if (context && context.roomId) {
           currentGroupId = context.roomId;
           hasExplicitGroupId = true;
@@ -1848,7 +1848,7 @@
           currentGroupId = validQueryGroup;
           hasExplicitGroupId = true;
           isDemoTrialMode = false;
-          document.getElementById('groupStatusText').innerText = `群組手札（${currentGroupId.slice(0, 8)}...）`;
+          document.getElementById('groupStatusText').innerText = `群組（${currentGroupId.slice(0, 8)}...）`;
         } else {
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
