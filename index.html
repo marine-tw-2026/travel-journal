@@ -150,7 +150,7 @@
 
       <!-- 試用體驗模式提示橫幅 -->
       <div id="demoTrialBanner" style="display: none;" class="mt-2 bg-[#FFFDF9] border border-dashed border-[#B59272] rounded-xl px-3 py-1.5 text-[11px] text-[#7D6B5D] leading-snug">
-        ✨ <strong class="text-[#8C6447]">試用體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
+        ✨ <strong class="text-[#8C6447]">體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
       </div>
 
       <!-- 主功能分頁列：行李清單｜旅程規劃｜旅遊帳本 -->
@@ -1691,7 +1691,7 @@
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
-          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
+          document.getElementById('groupStatusText').innerText = '體驗模式（不儲存紀錄）';
         }
 
         if (!isDemoTrialMode && hasExplicitGroupId && currentUser.userId && currentUser.userId !== 'U_DEMO_1') {
