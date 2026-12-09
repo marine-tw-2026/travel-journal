@@ -148,7 +148,7 @@
         </div>
       </div>
 
-      <!-- 試用體驗模式提示橫幅 -->
+      <!-- 體驗模式提示橫幅 -->
       <div id="demoTrialBanner" style="display: none;" class="mt-2 bg-[#FFFDF9] border border-dashed border-[#B59272] rounded-xl px-3 py-1.5 text-[11px] text-[#7D6B5D] leading-snug">
         ✨ <strong class="text-[#8C6447]">體驗模式</strong>：目前從一對一聊天室開啟，僅供試用與體驗操作，<strong>不會連結任何群組，也不會儲存紀錄</strong>（重整後即清空）。若要正式與旅伴共用，請於 LINE 群組內開啟手札。
       </div>
@@ -1293,7 +1293,7 @@
       if (banner) banner.style.display = isDemoTrialMode ? 'block' : 'none';
       if (pSub) {
         pSub.innerText = isDemoTrialMode
-          ? '試用體驗模式 · 不會儲存紀錄'
+          ? '體驗模式 · 不會儲存紀錄'
           : '本群組專屬 · 僅自己可見';
       }
       if (syncBtn) {
@@ -1641,7 +1641,7 @@
       playClickSound();
       if (isDemoTrialMode) {
         await openJournalModal({
-          message: '目前為「試用體驗模式」，所有資料僅暫存於本頁體驗，不會同步至任何群組或雲端資料庫。',
+          message: '目前為「體驗模式」，所有資料僅暫存於本頁體驗，不會同步至任何群組或雲端資料庫。',
           isPrompt: false,
           showCancel: false
         });
@@ -1728,7 +1728,7 @@
           currentGroupId = 'TRIAL_DEMO_MODE';
           hasExplicitGroupId = false;
           isDemoTrialMode = true;
-          document.getElementById('groupStatusText').innerText = '試用體驗模式（不儲存紀錄）';
+          document.getElementById('groupStatusText').innerText = '體驗模式（不儲存紀錄）';
         }
       }
     }
@@ -3610,7 +3610,7 @@
     async function editPersonalBudget() {
       const input = await openJournalModal({
         message: isDemoTrialMode
-          ? '請設定試用體驗的個人總預算（台幣 TWD，不會儲存至雲端）：'
+          ? '請設定體驗的個人總預算（台幣 TWD，不會儲存至雲端）：'
           : '請設定你這趟旅程在本群組的個人總預算（台幣 TWD）：',
         isPrompt: true,
         defaultValue: String(personalBudgetTWD || 30000),
