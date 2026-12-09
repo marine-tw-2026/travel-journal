@@ -139,7 +139,7 @@
             🔄 刷新
           </button>
           <button type="button" onclick="openCompanionsModal()" class="bg-[#FFFDF9] border border-[#E3DBD0] text-[#5A4A3F] px-2.5 py-1 rounded-full text-xs font-bold shadow-sm hover:bg-[#F2ECE2] whitespace-nowrap">
-            👥 旅伴名單
+            👥 旅伴
           </button>
           <div class="flex items-center gap-1.5 bg-[#FFFDF9] border border-[#E3DBD0] px-2 py-1 rounded-full shadow-sm max-w-[110px]">
             <img id="userAvatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23F2ECE2'/><text x='16' y='21' text-anchor='middle' font-size='14' fill='%238C6447'>旅</text></svg>" class="w-5 h-5 rounded-full object-cover border border-[#B59272] shrink-0" alt="avatar">
@@ -209,60 +209,35 @@
         </div>
       </div>
 
-      <!-- 新增行李項目手風琴卡片 -->
+      <!-- 新增行李分類手風琴卡片（單行輸入） -->
       <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
         <div class="washi-tape"></div>
-        <button type="button" onclick="toggleAccordion('packingFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-          <span class="flex items-center gap-1.5 text-left text-sm sm:text-base">➕ 新增行李項目</span>
-          <span id="packingFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
+        <button type="button" onclick="toggleAccordion('packingCategoryFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
+          <span class="flex items-center gap-1.5 text-left text-sm sm:text-base">➕ 新增行李分類</span>
+          <span id="packingCategoryFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
         </button>
 
-        <div id="packingFormBody" style="display: none;" class="mt-3 space-y-3 pt-2.5 sketch-divider">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">所屬分類</label>
-              <select id="packCategorySelect" onchange="handlePackCategorySelectChange()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium text-[#5A4A3F] block"></select>
+        <div id="packingCategoryFormBody" style="display: none;" class="mt-3 pt-2.5 sketch-divider">
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1 min-w-0 flex items-center">
+              <input
+                type="text"
+                id="newPackingCategoryInput"
+                oninput="toggleClearBtn('newPackingCategoryInput', 'newPackingCategoryClearBtn')"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); submitNewPackingCategory();}"
+                placeholder="輸入分類名稱，例如：🏖️ 海邊戲水、📷 攝影器材"
+                class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]"
+              >
+              <button id="newPackingCategoryClearBtn" type="button" style="display: none;" onclick="clearInputField('newPackingCategoryInput', 'newPackingCategoryClearBtn')" title="清除分類名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
             </div>
-            <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">數量（選填）</label>
-              <div class="relative flex items-center">
-                <input type="text" id="packQty" oninput="toggleClearBtn('packQty', 'packQtyClearBtn')" placeholder="例如：2件、1組" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-                <button id="packQtyClearBtn" type="button" style="display: none;" onclick="clearInputField('packQty', 'packQtyClearBtn')" title="清除數量" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-              </div>
-            </div>
+            <button type="button" onclick="submitNewPackingCategory()" class="bg-[#8C6447] text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition whitespace-nowrap shrink-0">
+              ＋ 建立分類
+            </button>
           </div>
-
-          <div id="packCustomCategoryWrap" style="display: none;" class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">自訂新分類名稱</label>
-            <div class="relative flex items-center">
-              <input type="text" id="packCustomCategory" oninput="toggleClearBtn('packCustomCategory', 'packCustomCategoryClearBtn')" placeholder="例如：露營裝備、攝影器材" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-              <button id="packCustomCategoryClearBtn" type="button" style="display: none;" onclick="clearInputField('packCustomCategory', 'packCustomCategoryClearBtn')" title="清除新分類" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-            </div>
-          </div>
-
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">物品名稱</label>
-            <div class="relative flex items-center">
-              <input type="text" id="packName" oninput="toggleClearBtn('packName', 'packNameClearBtn')" placeholder="例如：折疊傘、轉接插頭、腸胃藥" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-              <button id="packNameClearBtn" type="button" style="display: none;" onclick="clearInputField('packName', 'packNameClearBtn')" title="清除物品名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-            </div>
-          </div>
-
-          <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">備註（選填）</label>
-            <div class="relative flex items-center">
-              <input type="text" id="packNote" oninput="toggleClearBtn('packNote', 'packNoteClearBtn')" placeholder="例如：放隨身背包、需檢查效期" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-              <button id="packNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('packNote', 'packNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-            </div>
-          </div>
-
-          <button type="button" onclick="submitPackingItem()" class="w-full bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">
-            📌 加入行李清單
-          </button>
         </div>
       </div>
 
-      <!-- 可收合分類清單容器 -->
+      <!-- 可收合分類清單容器（每個分類內皆可新增行李項目） -->
       <div id="packingCategoriesContainer" class="space-y-3.5"></div>
     </section>
 
@@ -899,12 +874,12 @@
     </div>
   </div>
 
-  <!-- 旅伴名單與暱稱編輯燈箱 -->
+  <!-- 旅伴與暱稱編輯燈箱 -->
   <div id="companionsModal" style="display: none;" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
     <div class="journal-card rounded-2xl w-full max-w-md px-5 pt-3 pb-4 space-y-2.5 max-h-[85vh] flex flex-col">
       <div class="washi-tape washi-tape-green"></div>
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-[#5A4A3F] leading-snug">👥 本群組旅伴名單</h3>
+        <h3 class="font-bold text-base text-[#5A4A3F] leading-snug">👥 旅伴</h3>
         <button type="button" onclick="closeCompanionsModal()" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-lg font-bold">✕ 關閉</button>
       </div>
 
@@ -1013,7 +988,9 @@
     ];
 
     let packingItems = cloneDefaultPackingItems();
+    let customPackingCategories = [];
     let collapsedPackingCategories = {};
+    let openAddItemCategoryKey = '';
     let editingPackId = null;
 
     let editingItinId = null;
@@ -1058,6 +1035,7 @@
       try {
         localStorage.setItem(getPackingStorageKey(), JSON.stringify({
           items: packingItems,
+          categories: customPackingCategories,
           collapsed: collapsedPackingCategories
         }));
       } catch (e) {}
@@ -1070,12 +1048,14 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.items)) {
             packingItems = parsed.items;
+            customPackingCategories = Array.isArray(parsed.categories) ? parsed.categories : [];
             collapsedPackingCategories = (parsed.collapsed && typeof parsed.collapsed === 'object') ? parsed.collapsed : {};
             return;
           }
         }
       } catch (e) {}
       packingItems = cloneDefaultPackingItems();
+      customPackingCategories = [];
       collapsedPackingCategories = {};
     }
 
@@ -1200,10 +1180,7 @@
 
     function syncAllClearBtns() {
       const pairs = [
-        ['packQty', 'packQtyClearBtn'],
-        ['packCustomCategory', 'packCustomCategoryClearBtn'],
-        ['packName', 'packNameClearBtn'],
-        ['packNote', 'packNoteClearBtn'],
+        ['newPackingCategoryInput', 'newPackingCategoryClearBtn'],
         ['editPackQty', 'editPackQtyClearBtn'],
         ['editPackName', 'editPackNameClearBtn'],
         ['editPackNote', 'editPackNoteClearBtn'],
@@ -1912,40 +1889,131 @@
     }
 
     // ========================================================
-    // 行李清單功能（分類收合、勾選、新增、編輯、刪除）
+    // 行李清單功能（新增分類、分類內新增項目、收合、勾選、編輯、刪除）
     // ========================================================
     function getPackingCategoriesList() {
       const baseCats = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
       const seen = new Set(baseCats);
+      const ordered = [...baseCats];
+
+      customPackingCategories.forEach(c => {
+        const clean = String(c || '').trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          ordered.push(clean);
+        }
+      });
+
       packingItems.forEach(item => {
         const c = String(item.category || '').trim() || '📦 其他物品';
         if (!seen.has(c)) {
           seen.add(c);
-          baseCats.push(c);
+          ordered.push(c);
         }
       });
-      return baseCats;
+      return ordered;
     }
 
-    function renderPackingCategorySelect() {
-      const sel = document.getElementById('packCategorySelect');
-      if (!sel) return;
-      const prevVal = sel.value;
-      const cats = getPackingCategoriesList();
-      let html = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
-      html += `<option value="__NEW__">＋ 新增自訂分類...</option>`;
-      sel.innerHTML = html;
-      if (prevVal && (cats.includes(prevVal) || prevVal === '__NEW__')) {
-        sel.value = prevVal;
+    async function submitNewPackingCategory() {
+      const inputEl = document.getElementById('newPackingCategoryInput');
+      const catName = inputEl ? inputEl.value.trim() : '';
+      if (!catName) {
+        await openJournalModal({ message: '請先輸入行李分類名稱！', isPrompt: false, showCancel: false });
+        return;
       }
-      handlePackCategorySelectChange();
+
+      playClickSound();
+      if (!customPackingCategories.includes(catName)) {
+        customPackingCategories.push(catName);
+      }
+      collapsedPackingCategories[catName] = false;
+      openAddItemCategoryKey = catName;
+      savePackingStateLocal();
+
+      inputEl.value = '';
+      toggleClearBtn('newPackingCategoryInput', 'newPackingCategoryClearBtn');
+      renderPackingList();
+
+      setTimeout(() => {
+        const nameInput = document.getElementById(getCategoryItemNameInputId(catName));
+        if (nameInput) nameInput.focus();
+      }, 30);
     }
 
-    function handlePackCategorySelectChange() {
-      const sel = document.getElementById('packCategorySelect');
-      const wrap = document.getElementById('packCustomCategoryWrap');
-      if (!sel || !wrap) return;
-      wrap.style.display = (sel.value === '__NEW__') ? 'block' : 'none';
+    function getCategorySlug(categoryName) {
+      return encodeURIComponent(String(categoryName || '')).replace(/%/g, '_');
+    }
+
+    function getCategoryItemNameInputId(categoryName) {
+      return `catItemName_${getCategorySlug(categoryName)}`;
+    }
+
+    function getCategoryItemQtyInputId(categoryName) {
+      return `catItemQty_${getCategorySlug(categoryName)}`;
+    }
+
+    function getCategoryItemNoteInputId(categoryName) {
+      return `catItemNote_${getCategorySlug(categoryName)}`;
+    }
+
+    function toggleCategoryAddItemForm(categoryName) {
+      playClickSound();
+      const key = String(categoryName);
+      if (openAddItemCategoryKey === key) {
+        openAddItemCategoryKey = '';
+      } else {
+        collapsedPackingCategories[key] = false;
+        openAddItemCategoryKey = key;
+      }
+      renderPackingList();
+      if (openAddItemCategoryKey === key) {
+        setTimeout(() => {
+          const el = document.getElementById(getCategoryItemNameInputId(key));
+          if (el) el.focus();
+        }, 30);
+      }
+    }
+
+    async function submitItemInCategory(categoryName) {
+      const targetCat = String(categoryName || '').trim();
+      if (!targetCat) return;
+
+      const nameEl = document.getElementById(getCategoryItemNameInputId(targetCat));
+      const qtyEl = document.getElementById(getCategoryItemQtyInputId(targetCat));
+      const noteEl = document.getElementById(getCategoryItemNoteInputId(targetCat));
+
+      const nameInput = nameEl ? nameEl.value.trim() : '';
+      const qtyInput = qtyEl ? qtyEl.value.trim() : '';
+      const noteInput = noteEl ? noteEl.value.trim() : '';
+
+      if (!nameInput) {
+        await openJournalModal({ message: `請輸入「${targetCat}」要帶的物品名稱！`, isPrompt: false, showCancel: false });
+        return;
+      }
+
+      playClickSound();
+      if (!customPackingCategories.includes(targetCat)) {
+        customPackingCategories.push(targetCat);
+      }
+      const newItem = {
+        id: 'PK_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        category: targetCat,
+        name: nameInput,
+        qty: qtyInput || '1份',
+        note: noteInput,
+        checked: false
+      };
+
+      packingItems.push(newItem);
+      collapsedPackingCategories[targetCat] = false;
+      openAddItemCategoryKey = targetCat;
+      savePackingStateLocal();
+      renderPackingList();
+
+      setTimeout(() => {
+        const nextNameEl = document.getElementById(getCategoryItemNameInputId(targetCat));
+        if (nextNameEl) nextNameEl.focus();
+      }, 30);
     }
 
     function togglePackingCategory(categoryName) {
@@ -1962,6 +2030,7 @@
       cats.forEach(c => {
         collapsedPackingCategories[c] = Boolean(isCollapsed);
       });
+      if (isCollapsed) openAddItemCategoryKey = '';
       savePackingStateLocal();
       renderPackingList();
     }
@@ -1972,55 +2041,6 @@
         String(item.id) === String(itemId) ? { ...item, checked: !item.checked } : item
       );
       savePackingStateLocal();
-      renderPackingList();
-    }
-
-    async function submitPackingItem() {
-      const catSel = document.getElementById('packCategorySelect').value;
-      const customCatInput = document.getElementById('packCustomCategory').value.trim();
-      const nameInput = document.getElementById('packName').value.trim();
-      const qtyInput = document.getElementById('packQty').value.trim();
-      const noteInput = document.getElementById('packNote').value.trim();
-
-      let finalCategory = catSel;
-      if (catSel === '__NEW__') {
-        if (!customCatInput) {
-          await openJournalModal({ message: '請輸入自訂分類名稱！', isPrompt: false, showCancel: false });
-          return;
-        }
-        finalCategory = customCatInput;
-      }
-
-      if (!nameInput) {
-        await openJournalModal({ message: '請輸入要帶的物品名稱！', isPrompt: false, showCancel: false });
-        return;
-      }
-
-      playClickSound();
-      const newItem = {
-        id: 'PK_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        category: finalCategory,
-        name: nameInput,
-        qty: qtyInput || '1份',
-        note: noteInput,
-        checked: false
-      };
-
-      packingItems.push(newItem);
-      collapsedPackingCategories[finalCategory] = false;
-      savePackingStateLocal();
-
-      document.getElementById('packName').value = '';
-      toggleClearBtn('packName', 'packNameClearBtn');
-      document.getElementById('packQty').value = '';
-      toggleClearBtn('packQty', 'packQtyClearBtn');
-      document.getElementById('packNote').value = '';
-      toggleClearBtn('packNote', 'packNoteClearBtn');
-      if (catSel === '__NEW__') {
-        document.getElementById('packCustomCategory').value = '';
-        toggleClearBtn('packCustomCategory', 'packCustomCategoryClearBtn');
-      }
-
       renderPackingList();
     }
 
@@ -2099,21 +2119,21 @@
 
     async function resetPackingToDefault() {
       const ok = await openJournalModal({
-        message: '確定要將行李清單恢復為預設基本旅行用品嗎？（目前的勾選與自訂項目將被取代）',
+        message: '確定要將行李清單恢復為預設基本旅行用品嗎？（目前的勾選、自訂分類與項目將被取代）',
         isPrompt: false,
         showCancel: true
       });
       if (!ok) return;
       playClickSound();
       packingItems = cloneDefaultPackingItems();
+      customPackingCategories = [];
       collapsedPackingCategories = {};
+      openAddItemCategoryKey = '';
       savePackingStateLocal();
       renderPackingList();
     }
 
     function renderPackingList() {
-      renderPackingCategorySelect();
-
       const totalCount = packingItems.length;
       const checkedCount = packingItems.filter(i => Boolean(i.checked)).length;
       const pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
@@ -2126,12 +2146,10 @@
       const container = document.getElementById('packingCategoriesContainer');
       if (!container) return;
 
-      const cats = getPackingCategoriesList().filter(cat =>
-        packingItems.some(item => (String(item.category || '').trim() || '📦 其他物品') === cat)
-      );
+      const cats = getPackingCategoriesList();
 
       if (cats.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">目前尚無行李項目，點擊上方「➕ 新增行李項目」開始整理吧！</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">目前尚無行李分類，點擊上方「➕ 新增行李分類」開始整理吧！</div>`;
         return;
       }
 
@@ -2139,35 +2157,42 @@
         const itemsInCat = packingItems.filter(item => (String(item.category || '').trim() || '📦 其他物品') === cat);
         const catCheckedCount = itemsInCat.filter(i => Boolean(i.checked)).length;
         const isCollapsed = Boolean(collapsedPackingCategories[cat]);
+        const isAddFormOpen = (!isCollapsed && openAddItemCategoryKey === cat);
         const tapeClass = (idx % 2 === 1) ? 'washi-tape washi-tape-green' : 'washi-tape';
         const encodedCat = encodeURIComponent(cat);
 
-        const rowsHtml = itemsInCat.map(item => {
-          const isChecked = Boolean(item.checked);
-          return `
-            <div class="flex items-start justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl p-2.5">
-              <label class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer">
-                <input
-                  type="checkbox"
-                  ${isChecked ? 'checked' : ''}
-                  onchange="togglePackingItemChecked('${item.id}')"
-                  class="mt-0.5 accent-[#7A8B6B] w-4 h-4 rounded shrink-0 cursor-pointer"
-                >
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-sm font-bold ${isChecked ? 'line-through text-[#A89A8B]' : 'text-[#5A4A3F]'} break-words">${item.name}</span>
-                    ${item.qty ? `<span class="text-[11px] bg-[#F2ECE2] text-[#8C6447] px-2 py-0.5 rounded-full font-bold shrink-0">${item.qty}</span>` : ''}
+        const nameInputId = getCategoryItemNameInputId(cat);
+        const qtyInputId = getCategoryItemQtyInputId(cat);
+        const noteInputId = getCategoryItemNoteInputId(cat);
+
+        const rowsHtml = itemsInCat.length > 0
+          ? itemsInCat.map(item => {
+              const isChecked = Boolean(item.checked);
+              return `
+                <div class="flex items-start justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl p-2.5">
+                  <label class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      ${isChecked ? 'checked' : ''}
+                      onchange="togglePackingItemChecked('${item.id}')"
+                      class="mt-0.5 accent-[#7A8B6B] w-4 h-4 rounded shrink-0 cursor-pointer"
+                    >
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-bold ${isChecked ? 'line-through text-[#A89A8B]' : 'text-[#5A4A3F]'} break-words">${item.name}</span>
+                        ${item.qty ? `<span class="text-[11px] bg-[#F2ECE2] text-[#8C6447] px-2 py-0.5 rounded-full font-bold shrink-0">${item.qty}</span>` : ''}
+                      </div>
+                      ${item.note ? `<p class="text-[11px] ${isChecked ? 'text-[#B5A899]' : 'text-[#8C7A6B]'} mt-0.5 break-words">📝 ${item.note}</p>` : ''}
+                    </div>
+                  </label>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="startEditPackingItem('${item.id}')" class="text-[11px] bg-[#F2ECE2] text-[#5A4A3F] px-2 py-1 rounded-lg hover:bg-[#E8E0D4]">✏️ 編輯</button>
+                    <button type="button" onclick="deletePackingItem('${item.id}')" class="text-[11px] bg-[#FFFDF9] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg hover:text-[#A65248]">✕</button>
                   </div>
-                  ${item.note ? `<p class="text-[11px] ${isChecked ? 'text-[#B5A899]' : 'text-[#8C7A6B]'} mt-0.5 break-words">📝 ${item.note}</p>` : ''}
                 </div>
-              </label>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="startEditPackingItem('${item.id}')" class="text-[11px] bg-[#F2ECE2] text-[#5A4A3F] px-2 py-1 rounded-lg hover:bg-[#E8E0D4]">✏️ 編輯</button>
-                <button type="button" onclick="deletePackingItem('${item.id}')" class="text-[11px] bg-[#FFFDF9] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg hover:text-[#A65248]">✕</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+              `;
+            }).join('')
+          : `<div class="text-center py-3 text-xs text-[#8C7A6B] bg-[#FAF7F2] border border-dashed border-[#E3DBD0] rounded-xl">此分類尚無物品，點下方按鈕新增項目</div>`;
 
         return `
           <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
@@ -2182,6 +2207,50 @@
 
             <div style="display: ${isCollapsed ? 'none' : 'block'};" class="mt-3 space-y-2 pt-2.5 sketch-divider">
               ${rowsHtml}
+
+              <div class="pt-1">
+                <button type="button" onclick="toggleCategoryAddItemForm(decodeURIComponent('${encodedCat}'))" class="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-[#F2ECE2] border border-[#E3DBD0] text-[#8C6447] hover:bg-[#E8E0D4] transition flex items-center justify-center gap-1">
+                  <span>${isAddFormOpen ? '－ 收合新增項目' : '＋ 在此分類新增行李項目'}</span>
+                </button>
+
+                <div style="display: ${isAddFormOpen ? 'block' : 'none'};" class="mt-2 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl p-3 space-y-2.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="sm:col-span-2 min-w-0">
+                      <label class="block text-[11px] text-[#8C7A6B] mb-1">物品名稱</label>
+                      <input
+                        id="${nameInputId}"
+                        type="text"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault(); submitItemInCategory(decodeURIComponent('${encodedCat}'));}"
+                        placeholder="例如：防曬乳、泳衣、轉接頭"
+                        class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[#5A4A3F]"
+                      >
+                    </div>
+                    <div class="min-w-0">
+                      <label class="block text-[11px] text-[#8C7A6B] mb-1">數量（選填）</label>
+                      <input
+                        id="${qtyInputId}"
+                        type="text"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault(); submitItemInCategory(decodeURIComponent('${encodedCat}'));}"
+                        placeholder="1份"
+                        class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[#5A4A3F]"
+                      >
+                    </div>
+                  </div>
+                  <div class="min-w-0">
+                    <label class="block text-[11px] text-[#8C7A6B] mb-1">備註（選填）</label>
+                    <input
+                      id="${noteInputId}"
+                      type="text"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault(); submitItemInCategory(decodeURIComponent('${encodedCat}'));}"
+                      placeholder="例如：放隨身包"
+                      class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[#5A4A3F]"
+                    >
+                  </div>
+                  <button type="button" onclick="submitItemInCategory(decodeURIComponent('${encodedCat}'))" class="w-full bg-[#8C6447] text-white font-bold py-2 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition">
+                    📌 加入「${cat}」
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         `;
@@ -2215,7 +2284,7 @@
     }
 
     // ========================================================
-    // 旅伴名單燈箱、暱稱修改、手動新增成員刪除與群組同步
+    // 旅伴燈箱、暱稱修改、手動新增成員刪除與群組同步
     // ========================================================
     function isManualCompanion(memberObj) {
       if (!memberObj || !memberObj.UserID) return false;
@@ -4320,67 +4389,69 @@
           : (isNeg ? `還需付 NT$ ${formatExactAmount(Math.abs(s.net))}` : '已結清');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F2] p-3 rounded-xl border border-[#EAE2D7]">
-            <div class="min-w-0">
-              <p class="font-bold text-sm text-[#5A4A3F] truncate">${s.name}</p>
-              <p class="text-xs text-[#8C7A6B]">先墊 $${formatExactAmount(s.paid)} · 應分擔 $${formatExactAmount(s.owed)}</p>
+            <div>
+              <p class="font-bold text-sm text-[#5A4A3F]">${s.name}</p>
+              <p class="text-[11px] text-[#8C7A6B]">已代墊 NT$ ${formatExactAmount(s.paid)} · 應分擔 NT$ ${formatExactAmount(s.owed)}</p>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${badgeClass}">${badgeText}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${badgeText}</span>
           </div>
         `;
       }).join('');
 
-      const debtors = [], creditors = [];
-      Object.keys(stats).forEach(uid => {
-        const net = toExactNumber(stats[uid].net);
-        if (net < -EPSILON) debtors.push({ name: stats[uid].name, amount: Math.abs(net) });
-        else if (net > EPSILON) creditors.push({ name: stats[uid].name, amount: net });
+      const debtors = [];
+      const creditors = [];
+      Object.entries(stats).forEach(([uid, s]) => {
+        if (s.net < -EPSILON) debtors.push({ uid, name: s.name, amount: toExactNumber(Math.abs(s.net)) });
+        else if (s.net > EPSILON) creditors.push({ uid, name: s.name, amount: toExactNumber(s.net) });
       });
 
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const pay = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
-        if (pay > EPSILON) {
-          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
+        if (payAmt > EPSILON) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
         }
-        debtors[i].amount = toExactNumber(debtors[i].amount - pay);
-        creditors[j].amount = toExactNumber(creditors[j].amount - pay);
+        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
+        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
         if (debtors[i].amount <= EPSILON) i++;
         if (creditors[j].amount <= EPSILON) j++;
       }
 
-      const planEl = document.getElementById('transferPlanList');
-      planEl.innerHTML = transfers.length === 0
-        ? `<div class="text-center py-4 text-xs text-[#6E7D5E] font-bold">🎉 太棒了！所有共同帳目與還款皆已完全結清！</div>`
-        : transfers.map(t => `
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FBF0EE] border border-[#E8C9C4] p-3 rounded-xl">
-              <div class="flex items-center gap-1.5 text-sm min-w-0 flex-wrap">
-                <span class="font-bold text-[#A65248]">${t.from}</span>
-                <span class="text-xs text-[#8C7A6B]">轉帳給</span>
-                <span class="font-bold text-[#6E7D5E]">${t.to}</span>
-              </div>
-              <span class="font-bold text-base text-[#8C6447] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
+      const planContainer = document.getElementById('transferPlanList');
+      if (transfers.length === 0) {
+        planContainer.innerHTML = `<div class="text-center py-4 text-xs text-[#6E7D5E] font-bold bg-[#EEF2EA] rounded-xl">🎉 太棒了！目前所有旅伴帳目皆已平衡結清！</div>`;
+      } else {
+        planContainer.innerHTML = transfers.map(t => `
+          <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl">
+            <div class="flex flex-wrap items-center gap-1.5 text-sm min-w-0">
+              <span class="font-bold text-[#A65248]">${t.from}</span>
+              <span class="text-xs text-[#8C7A6B]">轉帳給</span>
+              <span class="font-bold text-[#6E7D5E]">${t.to}</span>
             </div>
-          `).join('');
+            <span class="font-bold text-base text-[#8C6447] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
+          </div>
+        `).join('');
+      }
 
-      const repaySec = document.getElementById('repaymentHistorySection');
+      const repaySection = document.getElementById('repaymentHistorySection');
       const repayListEl = document.getElementById('repaymentList');
       if (repayments.length === 0) {
-        repaySec.style.display = 'none';
+        repaySection.style.display = 'none';
       } else {
-        repaySec.style.display = 'block';
-        repayListEl.innerHTML = repayments.map(r => {
-          const fromM = members.find(m => String(m.UserID) === String(r.FromUserID));
-          const toM = members.find(m => String(m.UserID) === String(r.ToUserID));
-          const dispFrom = fromM ? fromM.DisplayName : r.FromUserName;
-          const dispTo = toM ? toM.DisplayName : r.ToUserName;
+        repaySection.style.display = 'block';
+        repayListEl.innerHTML = repayments.map(rp => {
+          const fromM = members.find(m => String(m.UserID) === String(rp.FromUserID));
+          const toM = members.find(m => String(m.UserID) === String(rp.ToUserID));
+          const fromLabel = fromM ? fromM.DisplayName : rp.FromUserName;
+          const toLabel = toM ? toM.DisplayName : rp.ToUserName;
           return `
-            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] px-3 py-2 rounded-xl border border-[#EAE2D7] text-xs">
+            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl px-3 py-2 text-xs">
               <div class="min-w-0">
-                <p class="font-bold text-[#5A4A3F] truncate">${dispFrom} ➔ ${dispTo} <span class="text-[#6E7D5E]">NT$ ${formatExactAmount(r.AmountTWD)}</span></p>
-                <p class="text-[11px] text-[#8C7A6B] truncate">${String(r.RepayDate).slice(0, 10)} ${r.Note ? '· ' + r.Note : ''}</p>
+                <p class="font-bold text-[#5A4A3F] truncate">💵 ${fromLabel} → ${toLabel}：<span class="text-[#6E7D5E]">NT$ ${formatExactAmount(rp.AmountTWD)}</span></p>
+                <p class="text-[11px] text-[#8C7A6B] truncate">${String(rp.RepayDate || '').slice(0, 10)}${rp.Note ? ` · ${rp.Note}` : ''}</p>
               </div>
-              <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-1.5 py-0.5 shrink-0">✕</button>
+              <button type="button" onclick="deleteRepayment('${rp.RepayID}')" class="text-[11px] text-[#A89A8B] hover:text-[#A65248] px-2 py-1 rounded shrink-0">✕</button>
             </div>
           `;
         }).join('');
