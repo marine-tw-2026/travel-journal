@@ -209,9 +209,11 @@
         </div>
       </div>
 
-      <!-- 新增行李分類手風琴卡片（單行輸入） -->
+      <!-- 可收合分類清單容器（每個分類內皆可新增行李項目） -->
+      <div id="packingCategoriesContainer" class="space-y-3.5"></div>
+
+      <!-- 新增行李分類手風琴卡片（置於最下方，無膠帶裝飾） -->
       <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
-        <div class="washi-tape"></div>
         <button type="button" onclick="toggleAccordion('packingCategoryFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
           <span class="flex items-center gap-1.5 text-left text-sm sm:text-base">➕ 新增行李分類</span>
           <span id="packingCategoryFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
@@ -236,9 +238,6 @@
           </div>
         </div>
       </div>
-
-      <!-- 可收合分類清單容器（每個分類內皆可新增行李項目） -->
-      <div id="packingCategoriesContainer" class="space-y-3.5"></div>
     </section>
 
     <!-- ==========================================
@@ -266,8 +265,8 @@
         </div>
       </div>
 
+      <!-- 寫入新的旅遊景點與時間（無膠帶裝飾） -->
       <div id="itinCardBox" class="journal-card rounded-2xl px-4 pt-3 pb-3.5 mb-5">
-        <div class="washi-tape"></div>
         <button onclick="toggleAccordion('itinFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
           <span id="itinFormTitle" class="flex items-center gap-1.5 text-left text-sm sm:text-base">✒️ 寫入新的旅遊景點與時間</span>
           <span id="itinFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
@@ -2149,7 +2148,7 @@
       const cats = getPackingCategoriesList();
 
       if (cats.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">目前尚無行李分類，點擊上方「➕ 新增行李分類」開始整理吧！</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-8 px-4 text-xs text-[#8C7A6B]">目前尚無行李分類，點擊下方「➕ 新增行李分類」開始整理吧！</div>`;
         return;
       }
 
@@ -4400,61 +4399,53 @@
 
       const debtors = [];
       const creditors = [];
-      Object.entries(stats).forEach(([uid, s]) => {
-        if (s.net < -EPSILON) debtors.push({ uid, name: s.name, amount: toExactNumber(Math.abs(s.net)) });
-        else if (s.net > EPSILON) creditors.push({ uid, name: s.name, amount: toExactNumber(s.net) });
+      Object.values(stats).forEach(s => {
+        if (s.net < -EPSILON) debtors.push({ name: s.name, amount: Math.abs(s.net) });
+        if (s.net > EPSILON) creditors.push({ name: s.name, amount: s.net });
       });
 
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
-        if (payAmt > EPSILON) {
-          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
-        }
-        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
-        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
+        const pay = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
+        if (pay > EPSILON) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+        debtors[i].amount = toExactNumber(debtors[i].amount - pay);
+        creditors[j].amount = toExactNumber(creditors[j].amount - pay);
         if (debtors[i].amount <= EPSILON) i++;
         if (creditors[j].amount <= EPSILON) j++;
       }
 
-      const planContainer = document.getElementById('transferPlanList');
+      const planEl = document.getElementById('transferPlanList');
       if (transfers.length === 0) {
-        planContainer.innerHTML = `<div class="text-center py-4 text-xs text-[#6E7D5E] font-bold bg-[#EEF2EA] rounded-xl">🎉 太棒了！目前所有旅伴帳目皆已平衡結清！</div>`;
+        planEl.innerHTML = `<div class="text-center py-4 text-xs text-[#6E7D5E] bg-[#EEF2EA] rounded-xl font-bold">✨ 大家的款項都已經結清，沒有任何待轉帳金額！</div>`;
       } else {
-        planContainer.innerHTML = transfers.map(t => `
-          <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl">
-            <div class="flex flex-wrap items-center gap-1.5 text-sm min-w-0">
-              <span class="font-bold text-[#A65248]">${t.from}</span>
-              <span class="text-xs text-[#8C7A6B]">轉帳給</span>
-              <span class="font-bold text-[#6E7D5E]">${t.to}</span>
+        planEl.innerHTML = transfers.map(t => `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl">
+            <div class="flex items-center gap-1.5 text-sm font-bold flex-wrap">
+              <span class="text-[#A65248]">${t.from}</span>
+              <span class="text-[#8C7A6B]">➔ 轉帳給</span>
+              <span class="text-[#6E7D5E]">${t.to}</span>
             </div>
-            <span class="font-bold text-base text-[#8C6447] shrink-0">NT$ ${formatExactAmount(t.amount)}</span>
+            <span class="font-bold text-base text-[#8C6447]">NT$ ${formatExactAmount(t.amount)}</span>
           </div>
         `).join('');
       }
 
-      const repaySection = document.getElementById('repaymentHistorySection');
-      const repayListEl = document.getElementById('repaymentList');
+      const repaySec = document.getElementById('repaymentHistorySection');
+      const repayList = document.getElementById('repaymentList');
       if (repayments.length === 0) {
-        repaySection.style.display = 'none';
+        repaySec.style.display = 'none';
       } else {
-        repaySection.style.display = 'block';
-        repayListEl.innerHTML = repayments.map(rp => {
-          const fromM = members.find(m => String(m.UserID) === String(rp.FromUserID));
-          const toM = members.find(m => String(m.UserID) === String(rp.ToUserID));
-          const fromLabel = fromM ? fromM.DisplayName : rp.FromUserName;
-          const toLabel = toM ? toM.DisplayName : rp.ToUserName;
-          return `
-            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] rounded-xl px-3 py-2 text-xs">
-              <div class="min-w-0">
-                <p class="font-bold text-[#5A4A3F] truncate">💵 ${fromLabel} → ${toLabel}：<span class="text-[#6E7D5E]">NT$ ${formatExactAmount(rp.AmountTWD)}</span></p>
-                <p class="text-[11px] text-[#8C7A6B] truncate">${String(rp.RepayDate || '').slice(0, 10)}${rp.Note ? ` · ${rp.Note}` : ''}</p>
-              </div>
-              <button type="button" onclick="deleteRepayment('${rp.RepayID}')" class="text-[11px] text-[#A89A8B] hover:text-[#A65248] px-2 py-1 rounded shrink-0">✕</button>
+        repaySec.style.display = 'block';
+        repayList.innerHTML = repayments.map(r => `
+          <div class="flex items-center justify-between bg-[#FAF7F2] border border-[#EAE2D7] px-3 py-2 rounded-xl text-xs">
+            <div>
+              <p class="font-bold text-[#5A4A3F]">${r.FromUserName} ➔ 已還給 ${r.ToUserName} <span class="text-[#7A8B6B]">NT$ ${formatExactAmount(r.AmountTWD)}</span></p>
+              <p class="text-[11px] text-[#8C7A6B]">${String(r.RepayDate).slice(0, 10)} ${r.Note ? '· ' + r.Note : ''}</p>
             </div>
-          `;
-        }).join('');
+            <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-2 py-1">✕</button>
+          </div>
+        `).join('');
       }
     }
   </script>
