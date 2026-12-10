@@ -51,6 +51,17 @@
       max-width: 100%;
       min-width: 0;
       -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* 所有下拉選單右側加上復古小倒三角形 */
+    select {
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%238C6447' d='M2.5 4.5L6 8.5l3.5-4z'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      background-size: 0.75rem 0.75rem;
+      padding-right: 1.75rem !important;
+      cursor: pointer;
     }
 
     /* 日期欄位為空（重置）時自動顯示「請選擇」 */
@@ -178,7 +189,7 @@
       <!-- 主功能分頁列：行李清單｜旅程規劃｜旅遊帳本 -->
       <div class="flex items-stretch gap-1.5 mt-2">
         <button id="nav-packing" onclick="switchMainTab('packing')" class="flex-1 py-1.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 main-tab-inactive whitespace-nowrap">
-          <span>🎒</span><span>行李清單</span>
+          <span>🧳</span><span>行李清單</span>
         </button>
         <button id="nav-itinerary" onclick="switchMainTab('itinerary')" class="flex-1 py-1.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 main-tab-active whitespace-nowrap">
           <span>🗺️</span><span>旅程規劃</span>
@@ -208,7 +219,7 @@
         <div class="washi-tape washi-tape-green"></div>
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-[#5A4A3F]">🎒 出發前行李準備進度</h2>
+            <h2 class="text-sm font-bold text-[#5A4A3F]">🧳 出發前行李準備進度</h2>
             <p id="packingSyncSubtitle" class="text-[11px] text-[#8C7A6B]">僅自己可見，勾選個人已準備項目</p>
           </div>
           <span id="packingProgressText" class="text-xs font-bold text-[#6E7D5E] bg-[#EEF2EA] border border-[#D4DEC9] px-2.5 py-0.5 rounded-full shrink-0">0 / 0 已打包</span>
@@ -311,7 +322,7 @@
             <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
             <div class="flex gap-1.5">
               <div class="relative flex-1 min-w-0 flex items-center">
-                <input type="text" id="itinPlace" oninput="handlePlaceInput(); toggleClearBtn('itinPlace', 'itinPlaceClearBtn')" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+                <input type="text" id="itinPlace" oninput="handlePlaceInput(); toggleClearBtn('itinPlace', 'itinPlaceClearBtn')" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchMapPlaces();}" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
                 <button id="itinPlaceClearBtn" type="button" style="display: none;" onclick="clearInputField('itinPlace', 'itinPlaceClearBtn')" title="清除搜尋地點" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
               </div>
               <button type="button" onclick="searchMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
@@ -492,8 +503,8 @@
         </div>
 
         <div id="sharedView-list" style="display: block;" class="space-y-4">
+          <!-- 新增一筆共同花費（無膠帶裝飾） -->
           <div id="expCardBox" class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
-            <div class="washi-tape"></div>
             <button onclick="toggleAccordion('expFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
               <span id="expFormTitle" class="text-left">💸 新增一筆共同花費</span>
               <span id="expFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
@@ -576,35 +587,32 @@
 
               <div class="flex gap-2">
                 <button id="expSubmitBtn" onclick="submitExpense()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">
-                  儲存這筆共同帳目
+                  新增這筆共同帳目
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="font-bold text-base text-[#5A4A3F]">📋 管理帳目與明細</h2>
-              <span id="totalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2.5 py-1 rounded-full font-bold">共 0 筆</span>
+          <!-- 管理帳目與明細：與個人消費紀錄一致的極簡標題與並列搜尋排序設計 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <h3 class="font-bold text-sm text-[#7D6B5D]">📋 管理帳目與明細</h3>
+              <span id="totalExpenseBadge" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-full font-bold">共 0 筆</span>
             </div>
-            <div class="relative flex items-center">
-              <input type="text" id="searchExpenseInput" oninput="renderExpenses(); toggleClearBtn('searchExpenseInput', 'searchExpenseClearBtn')" placeholder="🔍 搜尋花費項目或備註..." class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
-              <button id="searchExpenseClearBtn" type="button" style="display: none;" onclick="clearInputField('searchExpenseInput', 'searchExpenseClearBtn')" title="清除搜尋內容" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select id="sortExpenseSelect" onchange="renderExpenses()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs text-[#5A4A3F]">
-                <option value="consume_desc">消費日期：由新至舊</option>
-                <option value="consume_asc">消費日期：由舊至新</option>
-                <option value="updated_desc">編輯日期：由新至舊</option>
-                <option value="updated_asc">編輯日期：由舊至新</option>
-              </select>
-              <select id="filterPayerSelect" onchange="renderExpenses()" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs text-[#5A4A3F]">
-                <option value="ALL">付款旅伴：全部顯示</option>
+            <div class="flex items-stretch gap-2">
+              <div class="relative flex-1 min-w-0 flex items-center">
+                <input type="text" id="searchExpenseInput" oninput="renderExpenses(); toggleClearBtn('searchExpenseInput', 'searchExpenseClearBtn')" placeholder="🔍 搜尋花費項目、付款人或備註..." class="w-full min-w-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] shadow-sm">
+                <button id="searchExpenseClearBtn" type="button" style="display: none;" onclick="clearInputField('searchExpenseInput', 'searchExpenseClearBtn')" title="清除搜尋內容" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              </div>
+              <select id="sortExpenseSelect" onchange="renderExpenses()" class="w-36 sm:w-44 shrink-0 bg-[#FFFDF9] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs font-bold text-[#5A4A3F] shadow-sm">
+                <option value="consume_desc">消費：新至舊</option>
+                <option value="consume_asc">消費：舊至新</option>
+                <option value="updated_desc">編輯：新至舊</option>
+                <option value="updated_asc">編輯：舊至新</option>
               </select>
             </div>
+            <div id="expenseList" class="space-y-3"></div>
           </div>
-
-          <div id="expenseList" class="space-y-3"></div>
         </div>
 
         <div id="sharedView-settle" style="display: none;" class="space-y-4">
@@ -737,7 +745,7 @@
             <label class="block text-xs text-[#8C7A6B] mb-1">搜尋地點</label>
             <div class="flex gap-1.5">
               <div class="relative flex-1 min-w-0 flex items-center">
-                <input type="text" id="editItinPlace" oninput="handleEditPlaceInput(); toggleClearBtn('editItinPlace', 'editItinPlaceClearBtn')" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
+                <input type="text" id="editItinPlace" oninput="handleEditPlaceInput(); toggleClearBtn('editItinPlace', 'editItinPlaceClearBtn')" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchEditMapPlaces();}" placeholder="輸入景點／飯店／車站等" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]">
                 <button id="editItinPlaceClearBtn" type="button" style="display: none;" onclick="clearInputField('editItinPlace', 'editItinPlaceClearBtn')" title="清除搜尋地點" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
               </div>
               <button type="button" onclick="searchEditMapPlaces()" class="bg-[#7A8B6B] text-white px-3 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#687859]">🔍 搜尋</button>
@@ -1162,7 +1170,7 @@
     }
 
     // ========================================================
-    // 本地已刪除手動旅伴永久記錄（防止雲端快取或延遲導致重整後復原）
+    // 本地已刪除手動旅伴永久記錄
     // ========================================================
     function getDeletedManualIdsSet(groupId) {
       if (!groupId || isDemoTrialMode) return new Set();
@@ -1185,7 +1193,7 @@
     }
 
     // ========================================================
-    // 小數精確計算輔助函式（不四捨五入、不無條件捨去、不無條件進位）
+    // 小數精確計算輔助函式
     // ========================================================
     const EPSILON = 1e-9;
 
@@ -1511,7 +1519,6 @@
       syncDateInputEmptyState(startInput);
       syncDateInputEmptyState(endInput);
 
-      // 若任一日期欄位被重置（清空），保留空白狀態並顯示「請選擇」
       if (!startVal || !endVal) {
         tripStartDate = startVal || '';
         tripEndDate = endVal || '';
@@ -1582,45 +1589,8 @@
     }
 
     // ========================================================
-    // 「項目 金額」自動記帳與群組成員旅伴同步
+    // 群組成員旅伴同步
     // ========================================================
-    function parseQuickExpenseText(text) {
-      const trimmed = String(text || '').trim();
-      if (!trimmed) return null;
-      const match = trimmed.match(/^(.+?)\s+([\d,]+(?:\.\d+)?)$/);
-      if (!match) return null;
-      const title = match[1].trim();
-      const amount = parseFloat(match[2].replace(/,/g, ''));
-      if (!title || isNaN(amount) || amount <= 0) return null;
-      return { title, amount };
-    }
-
-    async function syncGroupMemberAsCompanion(userId, displayName, pictureUrl = '') {
-      if (!userId || !displayName || !currentGroupId) return;
-      const existing = members.find(m => String(m.UserID) === String(userId));
-      const finalName = (existing && existing.CustomNickname) ? existing.DisplayName : displayName;
-      const finalPic = pictureUrl || (existing && existing.PictureUrl) || '';
-      const isCustom = Boolean(existing && existing.CustomNickname);
-
-      if (!existing) {
-        members.push({ UserID: userId, DisplayName: finalName, PictureUrl: finalPic, CustomNickname: false });
-      } else {
-        members = members.map(m => String(m.UserID) === String(userId)
-          ? { ...m, DisplayName: finalName, PictureUrl: finalPic, CustomNickname: isCustom }
-          : m);
-      }
-      if (isDemoTrialMode) return;
-      const now = getLocalDateTimeStr();
-      await fsUpsertDoc('trips', `${currentGroupId}_${userId}`, {
-        GroupID: currentGroupId,
-        UserID: userId,
-        DisplayName: finalName,
-        PictureUrl: finalPic,
-        CustomNickname: isCustom,
-        UpdatedAt: now
-      });
-    }
-
     async function triggerGasSyncAllGroupMembers() {
       if (isDemoTrialMode || !GAS_WEBAPP_URL || !currentGroupId) return;
       if (!String(currentGroupId).startsWith('C') && !String(currentGroupId).startsWith('R')) return;
@@ -1628,67 +1598,6 @@
         const url = `${GAS_WEBAPP_URL}?action=syncMembers&groupId=${encodeURIComponent(currentGroupId)}`;
         await fetch(url, { cache: 'no-store' });
       } catch (e) {}
-    }
-
-    async function recordQuickSharedExpense({ rawText, payerId, payerName, consumeDate = '' }) {
-      const parsed = parseQuickExpenseText(rawText);
-      if (!parsed || !currentGroupId) return false;
-
-      await syncGroupMemberAsCompanion(payerId, payerName);
-
-      const participantList = members.length > 0
-        ? members
-        : [{ UserID: payerId, DisplayName: payerName }];
-
-      const currency = 'TWD';
-      const exchangeRate = 1;
-      const originalAmount = toExactNumber(parsed.amount);
-      const twdAmount = toExactNumber(originalAmount * exchangeRate);
-      const balancedOrigShares = computeBalancedOriginalShares(originalAmount, participantList.length);
-      const rawSplits = participantList.map((m, idx) => ({
-        userId: m.UserID,
-        name: m.DisplayName,
-        originalShare: balancedOrigShares[idx] ?? 0
-      }));
-      const balancedTwdShares = computeBalancedTwdShares(twdAmount, rawSplits, exchangeRate);
-
-      const splits = rawSplits.map((s, idx) => ({
-        ...s,
-        twdShare: balancedTwdShares[idx] ?? 0
-      }));
-
-      const dateStr = consumeDate || formatDateStr(new Date());
-      const nowStr = getLocalDateTimeStr();
-      const newId = 'EX_GRP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-
-      const payload = {
-        ExpenseID: newId,
-        GroupID: currentGroupId,
-        ConsumeDate: dateStr,
-        Title: parsed.title,
-        Currency: currency,
-        OriginalAmount: originalAmount,
-        ExchangeRate: exchangeRate,
-        TWDAmount: twdAmount,
-        PayerID: payerId,
-        PayerName: payerName,
-        SplitsJSON: JSON.stringify(splits),
-        Note: '群組快速記帳（全體旅伴平分）',
-        UpdatedAt: nowStr
-      };
-
-      const dupCheck = expenses.some(e =>
-        String(e.Title) === payload.Title &&
-        Math.abs((Number(e.TWDAmount) || 0) - payload.TWDAmount) < EPSILON &&
-        String(e.PayerID) === payload.PayerID &&
-        String(e.ConsumeDate) === payload.ConsumeDate &&
-        Math.abs(Date.now() - Number(String(e.ExpenseID).replace(/\D/g, '').slice(-13) || 0)) < 5000
-      );
-      if (dupCheck) return true;
-
-      expenses.unshift(payload);
-      await fsUpsertDoc('expenses', newId, payload);
-      return true;
     }
 
     function extractParamFromUrlOrState(paramName) {
@@ -1719,16 +1628,14 @@
       loadPackingStateLocal();
 
       const targetTab = extractParamFromUrlOrState('tab');
-      const grpExpParam = extractParamFromUrlOrState('groupExpense');
 
       if (targetTab === 'packing') {
         switchMainTab('packing');
-      } else if (targetTab === 'shared' || grpExpParam) {
+      } else if (targetTab === 'shared') {
         switchMainTab('ledger');
         switchLedgerSubTab('shared');
-      } else if (targetTab === 'personal') {
+      } else if (targetTab === 'ledger') {
         switchMainTab('ledger');
-        switchLedgerSubTab('personal');
       } else {
         switchMainTab('itinerary');
       }
@@ -1747,19 +1654,6 @@
       await fetchExchangeRates();
       await triggerGasSyncAllGroupMembers();
       await loadAllData();
-
-      if (!isDemoTrialMode && grpExpParam && currentGroupId) {
-        const senderId = extractParamFromUrlOrState('senderId') || currentUser.userId;
-        const senderName = extractParamFromUrlOrState('senderName') || currentUser.displayName;
-        const recorded = await recordQuickSharedExpense({
-          rawText: grpExpParam,
-          payerId: senderId,
-          payerName: senderName
-        });
-        if (recorded) {
-          renderAllViews();
-        }
-      }
     };
 
     async function manualRefreshData() {
@@ -1977,7 +1871,6 @@
         );
         personalBudgetTWD = userBudget ? Number(userBudget.BudgetTWD) || 0 : 0;
 
-        // 個人行李清單雲端同步：優先讀取雲端紀錄；若雲端尚未建立則把本機清單上傳同步
         const userPackingDoc = allPacking.find(p =>
           String(p.GroupID || '').trim() === targetGid &&
           String(p.UserID || '').trim() === targetUid
@@ -2029,7 +1922,7 @@
     }
 
     // ========================================================
-    // 行李清單功能（新增分類、分類內新增項目、收合、勾選、編輯、刪除，皆同步至雲端）
+    // 行李清單功能
     // ========================================================
     function getPackingCategoriesList() {
       const baseCats = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
@@ -2771,7 +2664,7 @@
     }
 
     // ========================================================
-    // 分頁 1：旅程規劃
+    // 分頁 1：旅程規劃與多來源地點搜尋修復
     // ========================================================
     function renderDayOptions() {
       const select = document.getElementById('itinDay');
@@ -2801,7 +2694,7 @@
         document.getElementById('placeSearchResults').style.display = 'none';
         return;
       }
-      searchDebounceTimer = setTimeout(() => searchMapPlaces(), 400);
+      searchDebounceTimer = setTimeout(() => searchMapPlaces(), 450);
     }
 
     function handleEditPlaceInput() {
@@ -2813,7 +2706,7 @@
         document.getElementById('editPlaceSearchResults').style.display = 'none';
         return;
       }
-      editSearchDebounceTimer = setTimeout(() => searchEditMapPlaces(), 400);
+      editSearchDebounceTimer = setTimeout(() => searchEditMapPlaces(), 450);
     }
 
     function searchGooglePlacesBySdk(queryText) {
@@ -2855,12 +2748,20 @@
       });
     }
 
+    function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+    }
+
     async function queryPlacesMultiSource(queryText) {
       const q = String(queryText || '').trim();
       if (!q) return [];
 
       const candidates = [];
 
+      // 1. 若有設定 Google Maps API Key，優先使用 Google Places
       const hasGoogle = await ensureGoogleMapsPlacesLoaded();
       if (hasGoogle) {
         const gPlaces = await searchGooglePlacesBySdk(q);
@@ -2869,50 +2770,89 @@
         lastGoogleMapsStatus = 'LOAD_FAILED';
       }
 
-      try {
-        const nUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW`;
-        const nRes = await fetch(nUrl);
-        if (nRes.ok) {
-          const nData = await nRes.json();
-          (nData || []).forEach(p => {
-            const parts = String(p.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
-            const primaryTitle = (p.name && p.name.trim()) ? p.name.trim() : (parts[0] || q);
-            candidates.push({
-              name: primaryTitle,
-              sub: parts.slice(1, 4).join(' · ') || '地圖地點',
-              lat: parseFloat(p.lat),
-              lon: parseFloat(p.lon)
-            });
-          });
-        }
-      } catch (e) {}
+      // 2. 平行查詢多個免金鑰地理編碼來源（Photon、Nominatim、Open-Meteo Geocoding）
+      const queriesToTry = [q];
+      // 若為純中文且未帶國家名，追加台灣上下文備援查詢
+      if (/[\u4e00-\u9fa5]/.test(q) && !/(台灣|臺灣|日本|韓國|香港|澳門|中國|泰國|新加坡|美國|英國|法國)/.test(q)) {
+        queriesToTry.push(`${q} 台灣`);
+      }
 
-      try {
-        const pRes = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=zh`);
-        if (pRes.ok) {
-          const pData = await pRes.json();
-          (pData.features || []).forEach(f => {
-            const props = f.properties || {};
-            const coords = (f.geometry && f.geometry.coordinates) || [];
-            if (coords.length >= 2) {
-              const title = props.name || props.street || q;
-              const areaParts = [props.city, props.state, props.country].filter(Boolean);
-              candidates.push({
-                name: title,
-                sub: areaParts.join(' · ') || '地圖地點',
-                lat: parseFloat(coords[1]),
-                lon: parseFloat(coords[0])
-              });
-            }
-          });
-        }
-      } catch (e) {}
+      const tasks = [];
+
+      // 來源 A：Photon (Komoot OSM，支援 CORS 與多語言，不需自訂 User-Agent)
+      queriesToTry.forEach(term => {
+        tasks.push(
+          fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(term)}&limit=6`)
+            .then(res => res.ok ? res.json() : null)
+            .then(pData => {
+              if (!pData || !Array.isArray(pData.features)) return [];
+              return pData.features.map(f => {
+                const props = f.properties || {};
+                const coords = (f.geometry && f.geometry.coordinates) || [];
+                if (coords.length < 2) return null;
+                const title = props.name || props.street || props.city || q;
+                const areaParts = [props.city, props.county, props.state, props.country].filter(Boolean);
+                return {
+                  name: title,
+                  sub: areaParts.join(' · ') || '地圖地點',
+                  lat: parseFloat(coords[1]),
+                  lon: parseFloat(coords[0])
+                };
+              }).filter(Boolean);
+            })
+            .catch(() => [])
+        );
+      });
+
+      // 來源 B：OpenStreetMap Nominatim（加入 email 參數避免被限流阻擋）
+      tasks.push(
+        fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW&email=traveljournal.tw@example.com`)
+          .then(res => res.ok ? res.json() : null)
+          .then(nData => {
+            if (!Array.isArray(nData)) return [];
+            return nData.map(p => {
+              const parts = String(p.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
+              const primaryTitle = (p.name && p.name.trim()) ? p.name.trim() : (parts[0] || q);
+              return {
+                name: primaryTitle,
+                sub: parts.slice(1, 4).join(' · ') || '地圖地點',
+                lat: parseFloat(p.lat),
+                lon: parseFloat(p.lon)
+              };
+            });
+          })
+          .catch(() => [])
+      );
+
+      // 來源 C：Open-Meteo Geocoding API（高可用 CORS 備援，適合城市、鄉鎮、車站、地標）
+      tasks.push(
+        fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=zh&format=json`)
+          .then(res => res.ok ? res.json() : null)
+          .then(mData => {
+            if (!mData || !Array.isArray(mData.results)) return [];
+            return mData.results.map(r => {
+              const areaParts = [r.admin1, r.admin2, r.country].filter(Boolean);
+              return {
+                name: r.name || q,
+                sub: areaParts.join(' · ') || '地理座標地點',
+                lat: parseFloat(r.latitude),
+                lon: parseFloat(r.longitude)
+              };
+            });
+          })
+          .catch(() => [])
+      );
+
+      const settled = await Promise.all(tasks);
+      settled.forEach(list => {
+        if (Array.isArray(list)) candidates.push(...list);
+      });
 
       const unique = [];
       candidates.forEach(item => {
-        if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
+        if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
         const dup = unique.some(u =>
-          u.name === item.name && Math.abs(u.lat - item.lat) < 0.002 && Math.abs(u.lon - item.lon) < 0.002
+          u.name === item.name && Math.abs(u.lat - item.lat) < 0.003 && Math.abs(u.lon - item.lon) < 0.003
         );
         if (!dup) unique.push(item);
       });
@@ -2945,10 +2885,8 @@
       const directGoogleSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
       if (!places || places.length === 0) {
-        let statusNote = '查無座標結果。';
-        if (!GOOGLE_MAPS_API_KEY) {
-          statusNote = '目前地圖查無此地點。';
-        } else if (lastGoogleMapsStatus && lastGoogleMapsStatus !== 'ZERO_RESULTS') {
+        let statusNote = '目前地圖查無此地點座標。';
+        if (GOOGLE_MAPS_API_KEY && lastGoogleMapsStatus && lastGoogleMapsStatus !== 'ZERO_RESULTS') {
           statusNote = `Google 地圖回傳狀態：${lastGoogleMapsStatus}（請檢查 API Key 權限、帳單與網域限制）。`;
         }
 
@@ -3992,11 +3930,11 @@
       }
 
       listEl.innerHTML = filteredPersonal.map(item => `
-        <div class="journal-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div class="journal-card rounded-2xl p-3.5 flex items-start justify-between gap-2">
           <div class="flex-1 min-w-0">
             <span class="text-[11px] text-[#8C7A6B]">${String(item.ConsumeDate).slice(0, 10)}</span>
             <h4 class="font-bold text-sm text-[#5A4A3F] truncate">${item.Title}</h4>
-            ${item.Note ? `<p class="text-xs text-[#7D6B5D] mt-0.5 truncate">${item.Note}</p>` : ''}
+            ${item.Note ? `<p class="text-xs text-[#7D6B5D] mt-1.5 bg-[#FAF7F2] border-l-2 border-[#B59272] pl-2.5 py-1 break-words">📝 ${item.Note}</p>` : ''}
           </div>
           <div class="text-right shrink-0">
             <p class="font-bold text-sm text-[#8C6447]">${item.Currency} ${formatExactAmount(item.OriginalAmount)}</p>
@@ -4011,7 +3949,7 @@
     }
 
     // ========================================================
-    // 分頁 2B：共同帳本（小數精確算式，無四捨五入/無條件捨去/無條件進位）
+    // 分頁 2B：共同帳本
     // ========================================================
     function renderMemberSelectors() {
       const optionsHtml = members.map(m =>
@@ -4023,12 +3961,6 @@
       document.getElementById('repayTo').innerHTML = members.map((m, i) =>
         `<option value="${m.UserID}" ${i === 1 ? 'selected' : ''}>${m.DisplayName}</option>`
       ).join('');
-
-      const filterSelect = document.getElementById('filterPayerSelect');
-      const currentFilter = filterSelect.value;
-      filterSelect.innerHTML = `<option value="ALL">付款旅伴：全部顯示</option>` +
-        members.map(m => `<option value="${m.UserID}">${m.DisplayName}</option>`).join('');
-      filterSelect.value = currentFilter || 'ALL';
 
       const splitContainer = document.getElementById('splitMembersContainer');
       splitContainer.innerHTML = members.map(m => `
@@ -4398,12 +4330,15 @@
     function renderExpenses() {
       const keyword = document.getElementById('searchExpenseInput').value.trim().toLowerCase();
       const sortBy = document.getElementById('sortExpenseSelect').value;
-      const filterPayer = document.getElementById('filterPayerSelect').value;
 
       let list = expenses.filter(e => {
-        const matchKey = !keyword || String(e.Title).toLowerCase().includes(keyword) || String(e.Note || '').toLowerCase().includes(keyword);
-        const matchPayer = filterPayer === 'ALL' || String(e.PayerID) === String(filterPayer);
-        return matchKey && matchPayer;
+        if (!keyword) return true;
+        const payerMember = members.find(m => String(m.UserID) === String(e.PayerID));
+        const displayPayerName = payerMember ? payerMember.DisplayName : (e.PayerName || '');
+        return String(e.Title || '').toLowerCase().includes(keyword) ||
+               String(e.Note || '').toLowerCase().includes(keyword) ||
+               String(displayPayerName).toLowerCase().includes(keyword) ||
+               String(e.ConsumeDate || '').toLowerCase().includes(keyword);
       });
 
       list.sort((a, b) => {
@@ -4416,8 +4351,13 @@
 
       document.getElementById('totalExpenseBadge').innerText = `共 ${list.length} 筆`;
       const container = document.getElementById('expenseList');
+      if (expenses.length === 0) {
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-xs text-[#8C7A6B]">目前還沒有共同帳目紀錄，點擊上方「💸 新增一筆共同花費」開始記帳吧！</div>`;
+        return;
+      }
+
       if (list.length === 0) {
-        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-xs text-[#8C7A6B]">找不到符合條件的共同帳目，試試新增一筆花費吧！</div>`;
+        container.innerHTML = `<div class="journal-card rounded-2xl text-center py-10 px-4 text-xs text-[#8C7A6B]">找不到符合「${keyword}」的共同帳目</div>`;
         return;
       }
 
@@ -4451,7 +4391,7 @@
               <span>💳 代墊：<strong class="text-[#5A4A3F]">${displayPayerName}</strong></span>
             </div>
             <div class="flex flex-wrap gap-1.5">${splitTags}</div>
-            ${exp.Note ? `<p class="text-xs text-[#8C7A6B] bg-[#FAF7F2] px-2.5 py-1.5 rounded-lg border border-[#EAE2D7] break-words">📝 ${exp.Note}</p>` : ''}
+            ${exp.Note ? `<p class="text-xs text-[#7D6B5D] mt-1.5 bg-[#FAF7F2] border-l-2 border-[#B59272] pl-2.5 py-1 break-words">📝 ${exp.Note}</p>` : ''}
 
             <div class="flex items-center justify-between gap-2 pt-1.5">
               <span class="text-[10px] text-[#A89A8B]">編輯：${formattedEditTime}</span>
@@ -4466,40 +4406,36 @@
     }
 
     // ========================================================
-    // 共同帳本結算與還款
+    // 結算與還款
     // ========================================================
     async function submitRepayment() {
       const fromId = document.getElementById('repayFrom').value;
       const toId = document.getElementById('repayTo').value;
-      const dateStr = document.getElementById('repayDate').value;
-      const amountTWD = parseFloat(document.getElementById('repayAmount').value);
+      const repayDate = document.getElementById('repayDate').value;
+      const amount = parseFloat(document.getElementById('repayAmount').value);
       const note = document.getElementById('repayNote').value.trim();
 
-      if (!dateStr) {
+      if (!repayDate) {
         await openJournalModal({ message: '請選擇還款日期！', isPrompt: false, showCancel: false });
         return;
       }
       if (fromId === toId) {
-        await openJournalModal({ message: '還款人與收款人不能是同一位旅伴喔！', isPrompt: false, showCancel: false });
+        await openJournalModal({ message: '還款人與收款人不能是同一人！', isPrompt: false, showCancel: false });
         return;
       }
-      if (!amountTWD || amountTWD <= 0) {
+      if (!amount || amount <= 0) {
         await openJournalModal({ message: '請輸入正確的還款台幣金額！', isPrompt: false, showCancel: false });
         return;
       }
 
       playClickSound();
-      const fromObj = members.find(m => m.UserID === fromId);
-      const toObj = members.find(m => m.UserID === toId);
-      const exactRepay = toExactNumber(amountTWD);
+      const fromName = members.find(m => m.UserID === fromId)?.DisplayName || fromId;
+      const toName = members.find(m => m.UserID === toId)?.DisplayName || toId;
       const newId = 'RP_' + Date.now();
-      const nowStr = getLocalDateTimeStr();
-
+      const exactRepay = toExactNumber(amount);
       const payload = {
-        RepayID: newId, GroupID: currentGroupId, RepayDate: dateStr,
-        FromID: fromId, FromName: fromObj ? fromObj.DisplayName : '旅伴',
-        ToID: toId, ToName: toObj ? toObj.DisplayName : '旅伴',
-        AmountTWD: exactRepay, Note: note, CreatedAt: nowStr
+        RepayID: newId, GroupID: currentGroupId, FromID: fromId, FromName: fromName,
+        ToID: toId, ToName: toName, AmountTWD: exactRepay, RepayDate: repayDate, Note: note
       };
       repayments.unshift(payload);
       document.getElementById('repayAmount').value = '';
@@ -4511,7 +4447,7 @@
     }
 
     async function deleteRepayment(id) {
-      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？結算金額將會重新計算。', isPrompt: false, showCancel: true });
+      const ok = await openJournalModal({ message: '確定要刪除這筆還款紀錄嗎？刪除後將重新計算轉帳建議。', isPrompt: false, showCancel: true });
       if (!ok) return;
       repayments = repayments.filter(r => r.RepayID !== id);
       renderSettlement();
@@ -4519,43 +4455,38 @@
     }
 
     function renderSettlement() {
-      const stats = {};
+      let grandTotal = 0;
+      const balanceMap = {};
+
       members.forEach(m => {
-        stats[m.UserID] = {
-          userId: m.UserID, name: m.DisplayName,
-          paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0
-        };
+        balanceMap[m.UserID] = { id: m.UserID, name: m.DisplayName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
       });
 
-      let grandTotal = 0;
       expenses.forEach(exp => {
         const twd = Number(exp.TWDAmount) || 0;
         const rate = Number(exp.ExchangeRate) || 1;
         grandTotal += twd;
-
-        if (!stats[exp.PayerID]) {
-          stats[exp.PayerID] = { userId: exp.PayerID, name: exp.PayerName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
+        if (!balanceMap[exp.PayerID]) {
+          balanceMap[exp.PayerID] = { id: exp.PayerID, name: exp.PayerName, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
         }
-        stats[exp.PayerID].paidTWD += twd;
+        balanceMap[exp.PayerID].paid += twd;
 
         let splits = [];
         try { splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []); } catch (e) {}
         const balancedTwds = computeBalancedTwdShares(twd, splits, rate);
         splits.forEach((s, idx) => {
-          if (!stats[s.userId]) {
-            stats[s.userId] = { userId: s.userId, name: s.name, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
-          }
           const shareVal = (balancedTwds[idx] !== undefined) ? balancedTwds[idx] : (Number(s.twdShare) || 0);
-          stats[s.userId].owedTWD += shareVal;
+          if (!balanceMap[s.userId]) {
+            balanceMap[s.userId] = { id: s.userId, name: s.name, paid: 0, owed: 0, repaidOut: 0, repaidIn: 0 };
+          }
+          balanceMap[s.userId].owed += shareVal;
         });
       });
 
       repayments.forEach(rp => {
         const amt = Number(rp.AmountTWD) || 0;
-        if (!stats[rp.FromID]) stats[rp.FromID] = { userId: rp.FromID, name: rp.FromName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
-        if (!stats[rp.ToID]) stats[rp.ToID] = { userId: rp.ToID, name: rp.ToName, paidTWD: 0, owedTWD: 0, repaidOutTWD: 0, repaidInTWD: 0 };
-        stats[rp.FromID].repaidOutTWD += amt;
-        stats[rp.ToID].repaidInTWD += amt;
+        if (balanceMap[rp.FromID]) balanceMap[rp.FromID].repaidOut += amt;
+        if (balanceMap[rp.ToID]) balanceMap[rp.ToID].repaidIn += amt;
       });
 
       document.getElementById('grandTotalTWD').innerText = formatExactAmount(grandTotal);
@@ -4564,33 +4495,24 @@
       const debtors = [];
       const creditors = [];
 
-      summaryList.innerHTML = Object.values(stats).map(st => {
-        const mObj = members.find(m => String(m.UserID) === String(st.userId));
-        const latestName = mObj ? mObj.DisplayName : st.name;
+      summaryList.innerHTML = Object.values(balanceMap).map(u => {
+        const net = toExactNumber((u.paid - u.owed) + u.repaidOut - u.repaidIn);
+        if (net < -EPSILON) debtors.push({ name: u.name, amount: toExactNumber(-net) });
+        if (net > EPSILON) creditors.push({ name: u.name, amount: net });
 
-        const paid = toExactNumber(st.paidTWD);
-        const owed = toExactNumber(st.owedTWD);
-        const rOut = toExactNumber(st.repaidOutTWD);
-        const rIn = toExactNumber(st.repaidInTWD);
-        const net = toExactNumber((paid - owed) + (rOut - rIn));
-
-        if (net < -EPSILON) debtors.push({ id: st.userId, name: latestName, amount: Math.abs(net) });
-        if (net > EPSILON) creditors.push({ id: st.userId, name: latestName, amount: net });
-
-        const badge = net > EPSILON
-          ? `<span class="text-xs font-bold text-[#6E7D5E] bg-[#EEF2EA] px-2.5 py-1 rounded-full">應收回 NT$ ${formatExactAmount(net)}</span>`
-          : net < -EPSILON
-            ? `<span class="text-xs font-bold text-[#A65248] bg-[#FBF0EE] px-2.5 py-1 rounded-full">待支付 NT$ ${formatExactAmount(Math.abs(net))}</span>`
-            : `<span class="text-xs font-bold text-[#8C7A6B] bg-[#F2ECE2] px-2.5 py-1 rounded-full">已結清 ✨</span>`;
+        const statusBadge = net > EPSILON
+          ? `<span class="text-[#6E7D5E] font-bold">待收回 NT$ ${formatExactAmount(net)}</span>`
+          : (net < -EPSILON
+            ? `<span class="text-[#A65248] font-bold">尚欠款 NT$ ${formatExactAmount(Math.abs(net))}</span>`
+            : `<span class="text-[#8C7A6B]">已結清</span>`);
 
         return `
-          <div class="bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-bold text-sm text-[#5A4A3F] truncate">${latestName}</p>
-              ${badge}
+          <div class="bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl flex items-center justify-between gap-2 text-sm">
+            <div class="min-w-0">
+              <p class="font-bold text-[#5A4A3F] truncate">${u.name}</p>
+              <p class="text-[11px] text-[#8C7A6B]">墊 NT$ ${formatExactAmount(u.paid)} · 應分擔 NT$ ${formatExactAmount(u.owed)}</p>
             </div>
-            <p class="text-[11px] text-[#8C7A6B]">先墊 NT$ ${formatExactAmount(paid)} ｜ 應分擔 NT$ ${formatExactAmount(owed)}</p>
-            ${(rOut > 0 || rIn > 0) ? `<p class="text-[11px] text-[#7A8B6B]">中途已還出 NT$ ${formatExactAmount(rOut)} ｜ 已收回 NT$ ${formatExactAmount(rIn)}</p>` : ''}
+            <div class="text-right text-xs shrink-0">${statusBadge}</div>
           </div>
         `;
       }).join('');
@@ -4601,69 +4523,58 @@
       const transfers = [];
       let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
-        const d = debtors[i];
-        const c = creditors[j];
-        const payAmt = toExactNumber(Math.min(d.amount, c.amount));
+        const payAmt = toExactNumber(Math.min(debtors[i].amount, creditors[j].amount));
         if (payAmt > EPSILON) {
-          transfers.push({ fromId: d.id, fromName: d.name, toId: c.id, toName: c.name, amount: payAmt });
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: payAmt });
         }
-        d.amount = toExactNumber(d.amount - payAmt);
-        c.amount = toExactNumber(c.amount - payAmt);
-        if (d.amount <= EPSILON) i++;
-        if (c.amount <= EPSILON) j++;
+        debtors[i].amount = toExactNumber(debtors[i].amount - payAmt);
+        creditors[j].amount = toExactNumber(creditors[j].amount - payAmt);
+        if (debtors[i].amount <= EPSILON) i++;
+        if (creditors[j].amount <= EPSILON) j++;
       }
 
-      const transferBox = document.getElementById('transferPlanList');
+      const planEl = document.getElementById('transferPlanList');
       if (transfers.length === 0) {
-        transferBox.innerHTML = `<div class="text-center py-6 text-xs text-[#6E7D5E] bg-[#EEF2EA]/60 rounded-xl border border-dashed border-[#D4DEC9]">🎉 太棒了！目前所有共同旅費皆已結清！</div>`;
+        planEl.innerHTML = `<div class="text-center py-4 text-xs text-[#6E7D5E] bg-[#EEF2EA] rounded-xl font-bold">🎉 太棒了！所有旅伴的帳目都已結清！</div>`;
       } else {
-        transferBox.innerHTML = transfers.map(t => `
-          <div class="bg-[#FAF7F2] border border-[#E3DBD0] p-3 rounded-xl flex items-center justify-between gap-2">
-            <div class="text-sm min-w-0">
-              <strong class="text-[#A65248]">${t.fromName}</strong>
-              <span class="text-[#8C7A6B] mx-1">➔ 轉給</span>
-              <strong class="text-[#6E7D5E]">${t.toName}</strong>
+        planEl.innerHTML = transfers.map(t => `
+          <div class="flex flex-wrap items-center justify-between gap-1.5 bg-[#FAF7F2] border border-dashed border-[#B59272] p-3 rounded-xl text-sm">
+            <div class="flex items-center gap-1.5 font-bold flex-wrap">
+              <span class="text-[#A65248]">${t.from}</span>
+              <span class="text-xs text-[#8C7A6B]">轉帳給 ➔</span>
+              <span class="text-[#6E7D5E]">${t.to}</span>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-bold text-sm text-[#8C6447]">NT$ ${formatExactAmount(t.amount)}</span>
-              <button onclick="quickFillRepay('${t.fromId}', '${t.toId}', ${t.amount})" class="text-[11px] bg-[#7A8B6B] text-white px-2.5 py-1 rounded-lg font-bold">登錄還款</button>
-            </div>
+            <span class="font-bold text-[#8C6447] text-base">NT$ ${formatExactAmount(t.amount)}</span>
           </div>
         `).join('');
       }
 
-      const historySec = document.getElementById('repaymentHistorySection');
-      const repayListEl = document.getElementById('repaymentList');
-      if (repayments.length === 0) {
-        historySec.style.display = 'none';
-      } else {
-        historySec.style.display = 'block';
-        repayListEl.innerHTML = repayments.map(rp => {
-          const fromObj = members.find(m => String(m.UserID) === String(rp.FromID));
-          const toObj = members.find(m => String(m.UserID) === String(rp.ToID));
-          const fName = fromObj ? fromObj.DisplayName : rp.FromName;
-          const tName = toObj ? toObj.DisplayName : rp.ToName;
+      const rpSec = document.getElementById('repaymentHistorySection');
+      const rpList = document.getElementById('repaymentList');
+      if (repayments.length > 0) {
+        rpSec.style.display = 'block';
+        rpList.innerHTML = repayments.map(r => {
+          const fromObj = members.find(m => String(m.UserID) === String(r.FromID));
+          const toObj = members.find(m => String(m.UserID) === String(r.ToID));
+          const dispFrom = fromObj ? fromObj.DisplayName : r.FromName;
+          const dispTo = toObj ? toObj.DisplayName : r.ToName;
           return `
-            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#EAE2D7] px-3 py-2 rounded-xl text-xs">
+            <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#E3DBD0] px-3 py-2 rounded-xl text-xs">
               <div class="min-w-0">
-                <span class="text-[#8C7A6B] mr-1.5">${String(rp.RepayDate).slice(0, 10)}</span>
-                <strong class="text-[#5A4A3F]">${fName}</strong> 還給 <strong class="text-[#5A4A3F]">${tName}</strong>
-                <span class="font-bold text-[#6E7D5E] ml-1">NT$ ${formatExactAmount(rp.AmountTWD)}</span>
-                ${rp.Note ? `<span class="text-[#8C7A6B] ml-1">(${rp.Note})</span>` : ''}
+                <span class="font-bold text-[#5A4A3F]">${dispFrom}</span> 還給 <span class="font-bold text-[#6E7D5E]">${dispTo}</span>
+                <span class="text-[#8C7A6B] ml-1">(${String(r.RepayDate).slice(0, 10)})</span>
+                ${r.Note ? `<p class="text-[11px] text-[#8C7A6B] truncate">📝 ${r.Note}</p>` : ''}
               </div>
-              <button onclick="deleteRepayment('${rp.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248] px-1.5 shrink-0">✕</button>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-bold text-[#7A8B6B]">NT$ ${formatExactAmount(r.AmountTWD)}</span>
+                <button onclick="deleteRepayment('${r.RepayID}')" class="text-[#A89A8B] hover:text-[#A65248]">✕</button>
+              </div>
             </div>
           `;
         }).join('');
+      } else {
+        rpSec.style.display = 'none';
       }
-    }
-
-    function quickFillRepay(fromId, toId, amt) {
-      toggleAccordion('repayFormBody', true);
-      document.getElementById('repayFrom').value = fromId;
-      document.getElementById('repayTo').value = toId;
-      document.getElementById('repayAmount').value = toExactNumber(amt);
-      document.getElementById('repayFormBody').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   </script>
 </body>
