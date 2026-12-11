@@ -2849,69 +2849,44 @@ async function deletePackingCategory(categoryName) {
       if (!q) return [];
 
       const candidates = [];
-
-      // 1. 若有設定 Google Maps API Key，優先使用 Google Places
-      const hasGoogle = await ensureGoogleMapsPlacesLoaded();
-      if (hasGoogle) {
-        const gPlaces = await searchGooglePlacesBySdk(q);
-        candidates.push(...gPlaces);
-      } else if (GOOGLE_MAPS_API_KEY) {
-        lastGoogleMapsStatus = 'LOAD_FAILED';
-      }
-
-      // 2. 平行查詢多個免金鑰地理編碼來源（Photon、Nominatim、Open-Meteo Geocoding）
-      const queriesToTry = [q];
-      if (/[\u4e00-\u9fa5]/.test(q) && !/(台灣|臺灣|日本|韓國|香港|澳門|中國|泰國|新加坡|美國|英國|法國)/.test(q)) {
-        queriesToTry.push(`${q} 台灣`);
-      }
-
-      const tasks = [];
-
-      queriesToTry.forEach(term => {
-        tasks.push(
-          fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(term)}&limit=6`)
-            .then(res => res.ok ? res.json() : null)
-            .then(pData => {
-              if (!pData || !Array.isArray(pData.features)) return [];
-              return pData.features.map(f => {
-                const props = f.properties || {};
-                const coords = (f.geometry && f.geometry.coordinates) || [];
-                if (coords.length < 2) return null;
-                const title = props.name || props.street || props.city || q;
-                const areaParts = [props.city, props.county, props.state, props.country].filter(Boolean);
-                return {
-                  name: title,
-                  sub: areaParts.join(' · ') || '地圖地點',
-                  lat: parseFloat(coords[1]),
-                  lon: parseFloat(coords[0])
-                };
-              }).filter(Boolean);
-            })
-            .catch(() => [])
-        );
-      });
-
-      tasks.push(
-        fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=6&addressdetails=1&accept-language=zh-TW&email=traveljournal.tw@example.com`)
+      const tasks = [
+        // ArcGIS 免費地理編碼（支援繁體中文與台灣地標，免申請金鑰）
+        fetchWithTimeout(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(q)}&f=json&maxLocations=6&langCode=zh-TW`)
           .then(res => res.ok ? res.json() : null)
-          .then(nData => {
-            if (!Array.isArray(nData)) return [];
-            return nData.map(p => {
-              const parts = String(p.display_name || '').split(',').map(s => s.trim()).filter(Boolean);
-              const primaryTitle = (p.name && p.name.trim()) ? p.name.trim() : (parts[0] || q);
-              return {
-                name: primaryTitle,
-                sub: parts.slice(1, 4).join(' · ') || '地圖地點',
-                lat: parseFloat(p.lat),
-                lon: parseFloat(p.lon)
-              };
-            });
+          .then(aData => {
+            if (!aData || !Array.isArray(aData.candidates)) return [];
+            return aData.candidates.map(c => ({
+              name: (c.address || '').split(',')[0] || q,
+              sub: c.address || '地圖地點',
+              lat: parseFloat(c.location && c.location.y),
+              lon: parseFloat(c.location && c.location.x)
+            }));
           })
-          .catch(() => [])
-      );
+          .catch(() => []),
 
-      tasks.push(
-        fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=zh&format=json`)
+        // Photon 開源圖資
+        fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5`)
+          .then(res => res.ok ? res.json() : null)
+          .then(pData => {
+            if (!pData || !Array.isArray(pData.features)) return [];
+            return pData.features.map(f => {
+              const props = f.properties || {};
+              const coords = (f.geometry && f.geometry.coordinates) || [];
+              if (coords.length < 2) return null;
+              const title = props.name || props.street || props.city || q;
+              const areaParts = [props.city, props.county, props.state, props.country].filter(Boolean);
+              return {
+                name: title,
+                sub: areaParts.join(' · ') || '開源地圖地點',
+                lat: parseFloat(coords[1]),
+                lon: parseFloat(coords[0])
+              };
+            }).filter(Boolean);
+          })
+          .catch(() => []),
+
+        // Open-Meteo 城市與行政區地理編碼
+        fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=zh&format=json`)
           .then(res => res.ok ? res.json() : null)
           .then(mData => {
             if (!mData || !Array.isArray(mData.results)) return [];
@@ -2926,7 +2901,7 @@ async function deletePackingCategory(categoryName) {
             });
           })
           .catch(() => [])
-      );
+      ];
 
       const settled = await Promise.all(tasks);
       settled.forEach(list => {
