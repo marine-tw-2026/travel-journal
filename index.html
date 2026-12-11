@@ -77,11 +77,22 @@
       cursor: pointer;
     }
 
-    /* 日期欄位為空（重置）時自動顯示「請選擇」 */
+   /* 日期欄位為空（重置）時自動顯示「請選擇」 */
     input[type="date"] {
       position: relative;
       min-height: 1.85rem;
       height: 1.95rem;
+      display: flex !important;
+      align-items: center !important;
+      line-height: 1 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+      padding: 0;
+      line-height: 1.2;
     }
     input[type="date"][data-empty="true"] {
       color: transparent !important;
