@@ -42,7 +42,7 @@
       line-height: 1.05rem !important;
     }
 
-    input[type="date"],
+   input[type="date"],
     input[type="time"],
     input[type="text"],
     input[type="number"],
@@ -52,6 +52,17 @@
       min-width: 0;
       -webkit-appearance: none;
       appearance: none;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      input[type="date"],
+      input[type="time"],
+      input[type="text"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
     }
 
     /* 所有下拉選單右側加上復古小倒三角形 */
@@ -1867,16 +1878,17 @@
         }
 
         const map = new Map();
-        if (currentUser.userId !== 'U_DEMO_1' || groupMembers.length === 0) {
-          map.set(currentUser.userId, {
-            UserID: currentUser.userId,
+        if (targetUid !== 'U_DEMO_1' || groupMembers.length === 0) {
+          map.set(targetUid, {
+            UserID: targetUid,
             DisplayName: currentUser.displayName,
             PictureUrl: currentUser.pictureUrl,
             CustomNickname: false
           });
         }
         groupMembers.forEach(m => {
-          if (m.UserID) map.set(String(m.UserID).trim(), m);
+          const cleanUid = String(m.UserID || '').trim();
+          if (cleanUid) map.set(cleanUid, { ...m, UserID: cleanUid });
         });
         members = Array.from(map.values());
 
@@ -2004,7 +2016,7 @@
       }, 30);
     }
 
-    async function deletePackingCategory(categoryName) {
+async function deletePackingCategory(categoryName) {
       const targetCat = String(categoryName || '').trim();
       if (!targetCat) return;
 
@@ -2024,15 +2036,19 @@
 
       playClickSound();
       const baseDefaults = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
-      if (baseDefaults.includes(targetCat) && !hiddenDefaultPackingCategories.includes(targetCat)) {
+      if (
+        baseDefaults.some(c => c.trim() === targetCat) &&
+        !hiddenDefaultPackingCategories.some(c => String(c || '').trim() === targetCat)
+      ) {
         hiddenDefaultPackingCategories.push(targetCat);
       }
-      customPackingCategories = customPackingCategories.filter(c => c !== targetCat);
+      customPackingCategories = customPackingCategories.filter(c => String(c || '').trim() !== targetCat);
       packingItems = packingItems.filter(
         item => (String(item.category || '').trim() || '📦 其他物品') !== targetCat
       );
+      delete collapsedPackingCategories[categoryName];
       delete collapsedPackingCategories[targetCat];
-      if (openAddItemCategoryKey === targetCat) {
+      if (String(openAddItemCategoryKey || '').trim() === targetCat) {
         openAddItemCategoryKey = '';
       }
 
@@ -2054,6 +2070,10 @@
 
     function getCategoryItemNoteInputId(categoryName) {
       return `catItemNote_${getCategorySlug(categoryName)}`;
+    }
+    
+    function encodeCategoryAttr(categoryName) {
+      return encodeURIComponent(String(categoryName || '')).replace(/'/g, '%27');
     }
 
     function toggleCategoryAddItemForm(categoryName) {
@@ -2974,12 +2994,16 @@
         return;
       }
 
-      box.innerHTML = places.map(p => `
-        <button type="button" onclick="selectSearchedPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lon}, '${p.sub.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 hover:bg-[#FAF7F2] transition block">
-          <p class="text-xs font-bold text-[#5A4A3F]">📍 ${p.name}</p>
-          <p class="text-[11px] text-[#8C7A6B] truncate">${p.sub}</p>
-        </button>
-      `).join('');
+    box.innerHTML = places.map(p => {
+        const safeName = encodeURIComponent(String(p.name || '')).replace(/'/g, '%27');
+        const safeSub = encodeURIComponent(String(p.sub || '')).replace(/'/g, '%27');
+        return `
+          <button type="button" onclick="selectSearchedPlace(decodeURIComponent('${safeName}'), ${p.lat}, ${p.lon}, decodeURIComponent('${safeSub}'))" class="w-full text-left px-3 py-2 hover:bg-[#FAF7F2] transition block">
+            <p class="text-xs font-bold text-[#5A4A3F]">📍 ${p.name}</p>
+            <p class="text-[11px] text-[#8C7A6B] truncate">${p.sub}</p>
+          </button>
+        `;
+      }).join('');
     }
 
     async function searchEditMapPlaces() {
@@ -3009,12 +3033,16 @@
         return;
       }
 
-      box.innerHTML = places.map(p => `
-        <button type="button" onclick="selectEditSearchedPlace('${p.name.replace(/'/g, "\\'")}', ${p.lat}, ${p.lon}, '${p.sub.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 hover:bg-[#FAF7F2] transition block">
-          <p class="text-xs font-bold text-[#5A4A3F]">📍 ${p.name}</p>
-          <p class="text-[11px] text-[#8C7A6B] truncate">${p.sub}</p>
-        </button>
-      `).join('');
+      box.innerHTML = places.map(p => {
+        const safeName = encodeURIComponent(String(p.name || '')).replace(/'/g, '%27');
+        const safeSub = encodeURIComponent(String(p.sub || '')).replace(/'/g, '%27');
+        return `
+          <button type="button" onclick="selectEditSearchedPlace(decodeURIComponent('${safeName}'), ${p.lat}, ${p.lon}, decodeURIComponent('${safeSub}'))" class="w-full text-left px-3 py-2 hover:bg-[#FAF7F2] transition block">
+            <p class="text-xs font-bold text-[#5A4A3F]">📍 ${p.name}</p>
+            <p class="text-[11px] text-[#8C7A6B] truncate">${p.sub}</p>
+          </button>
+        `;
+      }).join('');
     }
 
     function selectSearchedPlace(name, lat, lon, sub = '') {
