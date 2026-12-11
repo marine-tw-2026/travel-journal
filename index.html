@@ -365,8 +365,11 @@
           </div>
 
           <div class="flex gap-2">
-            <button id="itinSubmitBtn" onclick="submitItinerary()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">
+            <button id="itinSubmitBtn" onclick="submitItinerary()" class="flex-1 bg-[#8C6447] text-white font-bold py-1.5 px-3 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition">
               📌 貼入旅程規劃表
+            </button>
+            <button type="button" onclick="resetItineraryForm()" class="px-3.5 py-1.5 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold rounded-xl text-xs sm:text-sm hover:bg-[#E8E0D4] transition shrink-0">
+              🗑️ 清空
             </button>
           </div>
         </div>
@@ -495,8 +498,11 @@
             </div>
 
             <div class="flex gap-2">
-              <button id="pExpSubmitBtn" onclick="submitPersonalExpense()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">
+              <button id="pExpSubmitBtn" onclick="submitPersonalExpense()" class="flex-1 bg-[#8C6447] text-white font-bold py-1.5 px-3 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition">
                 儲存個人花費
+              </button>
+              <button type="button" onclick="resetPersonalExpenseForm()" class="px-3.5 py-1.5 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold rounded-xl text-xs sm:text-sm hover:bg-[#E8E0D4] transition shrink-0">
+                🗑️ 清空
               </button>
             </div>
           </div>
@@ -625,9 +631,12 @@
                 </div>
               </div>
 
-              <div class="flex gap-2">
-                <button id="expSubmitBtn" onclick="submitExpense()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">
+             <div class="flex gap-2">
+                <button id="expSubmitBtn" onclick="submitExpense()" class="flex-1 bg-[#8C6447] text-white font-bold py-1.5 px-3 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition">
                   新增這筆共同帳目
+                </button>
+                <button type="button" onclick="resetExpenseForm()" class="px-3.5 py-1.5 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold rounded-xl text-xs sm:text-sm hover:bg-[#E8E0D4] transition shrink-0">
+                  🗑️ 清空
                 </button>
               </div>
             </div>
@@ -3529,6 +3538,46 @@ async function deletePackingCategory(categoryName) {
       closeEditModal();
       renderItinerary();
       await fsUpsertDoc('itineraries', targetId, payload);
+    }
+
+    function resetItineraryForm() {
+      playClickSound();
+      document.getElementById('itinDay').value = '';
+      document.getElementById('itinTime').value = '09:00';
+      document.getElementById('itinPlace').value = '';
+      document.getElementById('itinNote').value = '';
+      document.getElementById('placeSearchResults').style.display = 'none';
+      document.getElementById('selectedCoordBadge').style.display = 'none';
+      currentPlaceCoord = null;
+      syncAllClearBtns();
+    }
+
+    function resetPersonalExpenseForm() {
+      playClickSound();
+      setDateInputValue('pExpDate', '');
+      document.getElementById('pExpTitle').value = '';
+      document.getElementById('pExpCurrency').value = 'TWD';
+      document.getElementById('pExpRateLabel').innerText = 'TWD';
+      document.getElementById('pExpRate').value = 1;
+      document.getElementById('pExpAmount').value = '';
+      document.getElementById('pExpNote').value = '';
+      updatePersonalTwdPreview();
+      syncAllClearBtns();
+    }
+
+    function resetExpenseForm() {
+      playClickSound();
+      setDateInputValue('expDate', '');
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expCurrency').value = 'TWD';
+      document.getElementById('expRateLabel').innerText = 'TWD';
+      document.getElementById('expRate').value = 1;
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expNote').value = '';
+      document.getElementById('expPayer').value = currentUser.userId;
+      document.querySelectorAll('.split-check').forEach(c => { c.checked = true; });
+      setSplitMode('equal');
+      syncAllClearBtns();
     }
 
     async function submitItinerary() {
