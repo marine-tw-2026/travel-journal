@@ -270,34 +270,29 @@
       <!-- 可收合分類清單容器（每個分類內皆可新增行李項目） -->
       <div id="packingCategoriesContainer" class="space-y-3.5"></div>
 
-      <!-- 新增行李分類手風琴卡片（置於最下方，無膠帶裝飾） -->
-      <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5">
-        <button type="button" onclick="toggleAccordion('packingCategoryFormBody')" class="w-full flex items-center justify-between font-bold text-[#5A4A3F] gap-2">
-          <span class="flex items-center gap-1.5 text-left text-sm sm:text-base">➕ 新增行李分類</span>
-          <span id="packingCategoryFormBody-icon" class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0">展開 ▼</span>
-        </button>
-
-        <div id="packingCategoryFormBody" style="display: none;" class="mt-3 pt-2.5 sketch-divider">
-          <div class="flex items-center gap-1.5">
-            <div class="relative flex-1 min-w-0 flex items-center">
-              <input
-                type="text"
-                id="newPackingCategoryInput"
-                oninput="toggleClearBtn('newPackingCategoryInput', 'newPackingCategoryClearBtn')"
-                onkeydown="if(event.key==='Enter'){event.preventDefault(); submitNewPackingCategory();}"
-                placeholder="輸入分類名稱，例如：🏖️ 海邊戲水、📷 攝影器材"
-                class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]"
-              >
-              <button id="newPackingCategoryClearBtn" type="button" style="display: none;" onclick="clearInputField('newPackingCategoryInput', 'newPackingCategoryClearBtn')" title="清除分類名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
-            </div>
-            <button type="button" onclick="submitNewPackingCategory()" class="bg-[#8C6447] text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition whitespace-nowrap shrink-0">
-              ＋ 建立分類
-            </button>
+      <!-- 新增行李分類卡片（直接顯示輸入框，無膠帶裝飾） -->
+      <div class="journal-card rounded-2xl px-4 pt-3 pb-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-sm sm:text-base text-[#5A4A3F]">➕ 新增行李分類</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="relative flex-1 min-w-0 flex items-center">
+            <input
+              type="text"
+              id="newPackingCategoryInput"
+              oninput="toggleClearBtn('newPackingCategoryInput', 'newPackingCategoryClearBtn')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); submitNewPackingCategory();}"
+              placeholder="輸入分類名稱，例如：🏖️ 海邊戲水"
+              class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F]"
+            >
+            <button id="newPackingCategoryClearBtn" type="button" style="display: none;" onclick="clearInputField('newPackingCategoryInput', 'newPackingCategoryClearBtn')" title="清除分類名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
           </div>
+          <button type="button" onclick="submitNewPackingCategory()" class="bg-[#8C6447] text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow hover:bg-[#78543A] transition whitespace-nowrap shrink-0">
+            ＋ 建立
+          </button>
         </div>
       </div>
     </section>
-
     <!-- ==========================================
          主分頁 1：旅程規劃
     =========================================== -->
@@ -748,7 +743,21 @@
         <div class="flex items-center justify-between">
           <h3 id="editModalTitle" class="font-bold text-base text-[#5A4A3F] leading-snug">✏️ 編輯內容</h3>
         </div>
-
+        <!-- 編輯行李分類表單 -->
+        <div id="editPackCatFields" style="display: none;" class="space-y-3 pt-2 sketch-divider">
+          <div class="min-w-0">
+            <label class="block text-xs text-[#8C7A6B] mb-1">分類名稱</label>
+            <div class="relative flex items-center">
+              <input type="text" id="editPackCatName" oninput="toggleClearBtn('editPackCatName', 'editPackCatNameClearBtn')" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditPackingCategoryModal();}" placeholder="輸入新的分類名稱" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+              <button id="editPackCatNameClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackCatName', 'editPackCatNameClearBtn')" title="清除分類名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveEditPackingCategoryModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存名稱</button>
+            <button type="button" onclick="deletePackingCategoryFromModal()" class="px-3.5 bg-[#FBF0EE] border border-[#E8C9C4] text-[#A65248] font-bold py-2.5 rounded-xl shrink-0 hover:bg-[#F6E4E1]">🗑️ 刪除分類</button>
+            <button type="button" onclick="closeEditModal()" class="px-3.5 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
+          </div>
+        </div>
         <!-- 編輯行李項目表單 -->
         <div id="editPackFields" style="display: none;" class="space-y-3 pt-2 sketch-divider">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1076,8 +1085,8 @@
     let hiddenDefaultPackingCategories = [];
     let collapsedPackingCategories = {};
     let openAddItemCategoryKey = '';
+    let editingPackCatName = null;
     let editingPackId = null;
-
     let editingItinId = null;
     let editingExpId = null;
     let editingPExpId = null;
@@ -1156,7 +1165,8 @@
       return `${String(currentGroupId).trim()}_${String(currentUser.userId).trim()}`;
     }
 
-   function savePackingStateLocal() {
+    function savePackingStateLocal() {
+      if (isDemoTrialMode) return;
       try {
         localStorage.setItem(getPackingStorageKey(), JSON.stringify({
           items: packingItems,
@@ -1210,19 +1220,21 @@
     }
 
     function loadPackingStateLocal() {
-      try {
-        const raw = localStorage.getItem(getPackingStorageKey());
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.items)) {
-            packingItems = parsed.items;
-            customPackingCategories = Array.isArray(parsed.categories) ? parsed.categories : [];
-            hiddenDefaultPackingCategories = Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [];
-            collapsedPackingCategories = (parsed.collapsed && typeof parsed.collapsed === 'object') ? parsed.collapsed : {};
-            return true;
+      if (!isDemoTrialMode) {
+        try {
+          const raw = localStorage.getItem(getPackingStorageKey());
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items)) {
+              packingItems = parsed.items;
+              customPackingCategories = Array.isArray(parsed.categories) ? parsed.categories : [];
+              hiddenDefaultPackingCategories = Array.isArray(parsed.hiddenCategories) ? parsed.hiddenCategories : [];
+              collapsedPackingCategories = (parsed.collapsed && typeof parsed.collapsed === 'object') ? parsed.collapsed : {};
+              return true;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       packingItems = cloneDefaultPackingItems();
       customPackingCategories = [];
       hiddenDefaultPackingCategories = [];
@@ -1589,15 +1601,34 @@
         return;
       }
 
-      tripStartDate = startVal;
+      const nextStart = startVal;
+      const nextEnd = endVal < startVal ? startVal : endVal;
       if (endVal < startVal) {
-        tripEndDate = startVal;
-        setDateInputValue(endInput, tripEndDate);
-      } else {
-        tripEndDate = endVal;
+        setDateInputValue(endInput, nextEnd);
       }
 
-      maxTripDays = diffDaysInclusive(tripStartDate, tripEndDate);
+      const nextMaxDays = diffDaysInclusive(nextStart, nextEnd);
+      const overflowItems = itineraries.filter(item => (Number(item.Day) || 1) > nextMaxDays);
+
+      if (overflowItems.length > 0) {
+        const ok = await openJournalModal({
+          message: `縮短日期後，Day ${nextMaxDays + 1} 之後還有 ${overflowItems.length} 筆已規劃行程。\n按下「確定」將一併刪除這些超出日期的行程；按下「取消」則恢復原本的日期設定。`,
+          isPrompt: false,
+          showCancel: true
+        });
+        if (!ok) {
+          setDateInputValue(startInput, tripStartDate);
+          setDateInputValue(endInput, tripEndDate);
+          return;
+        }
+        const overflowIds = new Set(overflowItems.map(i => i.ItemID));
+        itineraries = itineraries.filter(i => !overflowIds.has(i.ItemID));
+        await Promise.all(Array.from(overflowIds).map(id => fsDeleteDoc('itineraries', id)));
+      }
+
+      tripStartDate = nextStart;
+      tripEndDate = nextEnd;
+      maxTripDays = nextMaxDays;
       if (Number(selectedDay) > maxTripDays) {
         selectedDay = '1';
       }
@@ -2020,8 +2051,9 @@
       }
 
       playClickSound();
+      const baseDefaults = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
       hiddenDefaultPackingCategories = hiddenDefaultPackingCategories.filter(c => c !== catName);
-      if (!customPackingCategories.includes(catName)) {
+      if (!baseDefaults.includes(catName) && !customPackingCategories.includes(catName)) {
         customPackingCategories.push(catName);
       }
       collapsedPackingCategories[catName] = false;
@@ -2038,7 +2070,93 @@
       }, 30);
     }
 
-async function deletePackingCategory(categoryName) {
+function startEditPackingCategory(categoryName) {
+      const targetCat = String(categoryName || '').trim();
+      if (!targetCat) return;
+      playClickSound();
+
+      editingPackCatName = targetCat;
+      editingPackId = null;
+      editingItinId = null;
+      editingPExpId = null;
+      editingExpId = null;
+
+      document.getElementById('editPackCatName').value = targetCat;
+      toggleClearBtn('editPackCatName', 'editPackCatNameClearBtn');
+
+      document.getElementById('editModalTitle').innerText = '✏️ 編輯行李分類';
+      document.getElementById('editPackCatFields').style.display = 'block';
+      document.getElementById('editPackFields').style.display = 'none';
+      document.getElementById('editItinFields').style.display = 'none';
+      document.getElementById('editPExpFields').style.display = 'none';
+      document.getElementById('editExpFields').style.display = 'none';
+      document.getElementById('editModal').style.display = 'block';
+      setTimeout(() => document.getElementById('editPackCatName').focus(), 30);
+    }
+
+    async function saveEditPackingCategoryModal() {
+      if (!editingPackCatName) return;
+      const oldCat = editingPackCatName;
+      const newCat = document.getElementById('editPackCatName').value.trim();
+
+      if (!newCat) {
+        await openJournalModal({ message: '請輸入分類名稱！', isPrompt: false, showCancel: false });
+        return;
+      }
+      if (oldCat === newCat) {
+        closeEditModal();
+        return;
+      }
+
+      const existingCats = getPackingCategoriesList();
+      if (existingCats.includes(newCat)) {
+        await openJournalModal({ message: `已經有「${newCat}」分類了，請使用其他名稱！`, isPrompt: false, showCancel: false });
+        return;
+      }
+
+      playClickSound();
+      const baseDefaults = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
+      if (baseDefaults.includes(oldCat) && !hiddenDefaultPackingCategories.includes(oldCat)) {
+        hiddenDefaultPackingCategories.push(oldCat);
+      }
+      const customIdx = customPackingCategories.indexOf(oldCat);
+      if (baseDefaults.includes(newCat)) {
+        hiddenDefaultPackingCategories = hiddenDefaultPackingCategories.filter(c => c !== newCat);
+        if (customIdx !== -1) {
+          customPackingCategories.splice(customIdx, 1);
+        }
+      } else {
+        if (customIdx !== -1) {
+          customPackingCategories[customIdx] = newCat;
+        } else if (!customPackingCategories.includes(newCat)) {
+          customPackingCategories.push(newCat);
+        }
+      }
+
+      packingItems = packingItems.map(item =>
+        (String(item.category || '').trim() || '📦 其他物品') === oldCat ? { ...item, category: newCat } : item
+      );
+
+      if (Object.prototype.hasOwnProperty.call(collapsedPackingCategories, oldCat)) {
+        collapsedPackingCategories[newCat] = collapsedPackingCategories[oldCat];
+        delete collapsedPackingCategories[oldCat];
+      }
+      if (openAddItemCategoryKey === oldCat) {
+        openAddItemCategoryKey = newCat;
+      }
+
+      closeEditModal();
+      renderPackingList();
+      await savePackingState(true);
+    }
+
+    async function deletePackingCategoryFromModal() {
+      if (!editingPackCatName) return;
+      const targetCat = editingPackCatName;
+      await deletePackingCategory(targetCat, true);
+    }
+
+    async function deletePackingCategory(categoryName, fromModal = false) {
       const targetCat = String(categoryName || '').trim();
       if (!targetCat) return;
 
@@ -2074,6 +2192,7 @@ async function deletePackingCategory(categoryName) {
         openAddItemCategoryKey = '';
       }
 
+      if (fromModal) closeEditModal();
       renderPackingList();
       await savePackingState(true);
     }
@@ -2134,7 +2253,8 @@ async function deletePackingCategory(categoryName) {
       }
 
       playClickSound();
-      if (!customPackingCategories.includes(targetCat)) {
+      const baseDefaults = ['🪪 證件與財務', '👕 衣物穿搭', '🔌 3C與電源', '🧴 盥洗與藥品'];
+      if (!baseDefaults.includes(targetCat) && !customPackingCategories.includes(targetCat)) {
         customPackingCategories.push(targetCat);
       }
       const newItem = {
@@ -2191,6 +2311,7 @@ async function deletePackingCategory(categoryName) {
       if (!item) return;
       playClickSound();
 
+      editingPackCatName = null;
       editingPackId = itemId;
       editingItinId = null;
       editingPExpId = null;
@@ -2211,6 +2332,7 @@ async function deletePackingCategory(categoryName) {
       toggleClearBtn('editPackNote', 'editPackNoteClearBtn');
 
       document.getElementById('editModalTitle').innerText = '✏️ 編輯行李項目';
+      document.getElementById('editPackCatFields').style.display = 'none';
       document.getElementById('editPackFields').style.display = 'block';
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'none';
@@ -2346,9 +2468,9 @@ async function deletePackingCategory(categoryName) {
                   <span class="font-bold text-sm sm:text-base text-[#5A4A3F] truncate">${cat}</span>
                   <span class="text-[11px] bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-full font-bold shrink-0">${catCheckedCount}/${itemsInCat.length}</span>
                 </div>
-                <span class="text-xs bg-[#F2ECE2] text-[#7D6B5D] px-2 py-0.5 rounded-md shrink-0 font-bold">${isCollapsed ? '展開 ▼' : '收合 ▲'}</span>
+                <span class="text-[10px] bg-[#F2ECE2] text-[#7D6B5D] w-6 h-6 rounded-md shrink-0 font-bold inline-flex items-center justify-center transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'}">▼</span>
               </button>
-              <button type="button" onclick="deletePackingCategory(decodeURIComponent('${encodedCat}'))" title="刪除此分類" class="text-xs bg-[#FFFDF9] border border-[#E3DBD0] text-[#A89A8B] px-2 py-0.5 rounded-md shrink-0 font-bold hover:text-[#A65248] hover:border-[#E8C9C4]">✕</button>
+              <button type="button" onclick="startEditPackingCategory(decodeURIComponent('${encodedCat}'))" title="編輯或刪除此分類" class="text-[11px] bg-[#F2ECE2] text-[#5A4A3F] px-2 py-1 rounded-md shrink-0 font-bold hover:bg-[#E8E0D4]">✏️ 編輯</button>
             </div>
 
             <div style="display: ${isCollapsed ? 'none' : 'block'};" class="mt-3 space-y-2 pt-2.5 sketch-divider">
@@ -2406,14 +2528,16 @@ async function deletePackingCategory(categoryName) {
     // ========================================================
     // 獨立編輯燈箱控制函式
     // ========================================================
-    function closeEditModal() {
+   function closeEditModal() {
       playClickSound();
       document.getElementById('editModal').style.display = 'none';
+      document.getElementById('editPackCatFields').style.display = 'none';
       document.getElementById('editPackFields').style.display = 'none';
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'none';
       document.getElementById('editExpFields').style.display = 'none';
       document.getElementById('editPlaceSearchResults').style.display = 'none';
+      editingPackCatName = null;
       editingPackId = null;
       editingItinId = null;
       editingPExpId = null;
@@ -2631,6 +2755,27 @@ async function deletePackingCategory(categoryName) {
         currentUser.displayName = cleanName;
         document.getElementById('userName').innerText = cleanName;
       }
+
+      expenses.forEach(exp => {
+        if (String(exp.PayerID) === String(targetUserId)) {
+          exp.PayerName = cleanName;
+        }
+        try {
+          const splits = typeof exp.SplitsJSON === 'string' ? JSON.parse(exp.SplitsJSON) : (exp.SplitsJSON || []);
+          let changed = false;
+          splits.forEach(s => {
+            if (String(s.userId) === String(targetUserId) && s.name !== cleanName) {
+              s.name = cleanName;
+              changed = true;
+            }
+          });
+          if (changed) exp.SplitsJSON = JSON.stringify(splits);
+        } catch (e) {}
+      });
+      repayments.forEach(rep => {
+        if (String(rep.FromID) === String(targetUserId)) rep.FromName = cleanName;
+        if (String(rep.ToID) === String(targetUserId)) rep.ToName = cleanName;
+      });
 
       renderAllViews();
 
@@ -2980,7 +3125,7 @@ async function deletePackingCategory(categoryName) {
             <p class="text-[11px] text-[#8C7A6B]">不影響排程：直接保留名稱存入手札，或先開啟地圖確認。</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="useRawPlaceNameDirectly()" class="bg-[#8C6447] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">
-                ✍️ 直接用「${q.replace(/'/g, "\\'")}」排行程
+                ✍️ 直接用「${q}」排行程
               </button>
               <a href="${directGoogleSearchUrl}" target="_blank" class="bg-[#EEF2EA] text-[#6E7D5E] border border-[#D4DEC9] px-2.5 py-1 rounded-lg text-[11px] font-bold">
                 🗺️ 在 Google 地圖搜尋
@@ -3019,7 +3164,7 @@ async function deletePackingCategory(categoryName) {
             <p class="font-bold text-[#5A4A3F]">⚠️ 目前地圖查無此地點。</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="useEditRawPlaceNameDirectly()" class="bg-[#8C6447] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">
-                ✍️ 直接用「${q.replace(/'/g, "\\'")}」排行程
+                ✍️ 直接用「${q}」排行程
               </button>
               <a href="${directGoogleSearchUrl}" target="_blank" class="bg-[#EEF2EA] text-[#6E7D5E] border border-[#D4DEC9] px-2.5 py-1 rounded-lg text-[11px] font-bold">
                 🗺️ 在 Google 地圖搜尋
@@ -3447,6 +3592,7 @@ async function deletePackingCategory(categoryName) {
       if (!item) return;
       playClickSound();
 
+      editingPackCatName = null;
       editingItinId = id;
       editingPackId = null;
       editingPExpId = null;
@@ -3481,6 +3627,7 @@ async function deletePackingCategory(categoryName) {
       }
 
       document.getElementById('editModalTitle').innerText = '✏️ 編輯旅遊景點';
+      document.getElementById('editPackCatFields').style.display = 'none'; 
       document.getElementById('editPackFields').style.display = 'none';
       document.getElementById('editItinFields').style.display = 'block';
       document.getElementById('editPExpFields').style.display = 'none';
@@ -3869,6 +4016,7 @@ async function deletePackingCategory(categoryName) {
       if (!item) return;
       playClickSound();
 
+      editingPackCatName = null;
       editingPExpId = id;
       editingPackId = null;
       editingItinId = null;
@@ -3886,6 +4034,7 @@ async function deletePackingCategory(categoryName) {
       updateEditPersonalTwdPreview();
 
       document.getElementById('editModalTitle').innerText = '✏️ 編輯個人花費';
+      document.getElementById('editPackCatFields').style.display = 'none';
       document.getElementById('editPackFields').style.display = 'none';
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'block';
@@ -4322,6 +4471,7 @@ async function deletePackingCategory(categoryName) {
       if (!item) return;
       playClickSound();
 
+      editingPackCatName = null;
       editingExpId = id;
       editingPackId = null;
       editingItinId = null;
@@ -4349,6 +4499,7 @@ async function deletePackingCategory(categoryName) {
       recalcEditSplits();
 
       document.getElementById('editModalTitle').innerText = '✏️ 編輯共同帳目';
+      document.getElementById('editPackCatFields').style.display = 'none';
       document.getElementById('editPackFields').style.display = 'none';
       document.getElementById('editItinFields').style.display = 'none';
       document.getElementById('editPExpFields').style.display = 'none';
