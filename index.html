@@ -766,18 +766,18 @@
               <select id="editPackCategory" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl px-2.5 py-2 text-xs sm:text-sm font-medium text-[#5A4A3F] block"></select>
             </div>
             <div class="min-w-0">
-              <label class="block text-xs text-[#8C7A6B] mb-1">數量</label>
+              <label class="block text-xs text-[#8C7A6B] mb-1">物品名稱</label>
               <div class="relative flex items-center">
-                <input type="text" id="editPackQty" oninput="toggleClearBtn('editPackQty', 'editPackQtyClearBtn')" placeholder="例如：2件" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-                <button id="editPackQtyClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackQty', 'editPackQtyClearBtn')" title="清除數量" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+                <input type="text" id="editPackName" oninput="toggleClearBtn('editPackName', 'editPackNameClearBtn')" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+                <button id="editPackNameClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackName', 'editPackNameClearBtn')" title="清除物品名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
               </div>
             </div>
           </div>
           <div class="min-w-0">
-            <label class="block text-xs text-[#8C7A6B] mb-1">物品名稱</label>
+            <label class="block text-xs text-[#8C7A6B] mb-1">數量</label>
             <div class="relative flex items-center">
-              <input type="text" id="editPackName" oninput="toggleClearBtn('editPackName', 'editPackNameClearBtn')" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
-              <button id="editPackNameClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackName', 'editPackNameClearBtn')" title="清除物品名稱" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
+              <input type="text" id="editPackQty" oninput="toggleClearBtn('editPackQty', 'editPackQtyClearBtn')" placeholder="例如：2件" class="w-full min-w-0 bg-[#FAF7F2] border border-[#E3DBD0] rounded-xl pl-3 pr-8 py-2 text-sm text-[#5A4A3F] block">
+              <button id="editPackQtyClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackQty', 'editPackQtyClearBtn')" title="清除數量" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
             </div>
           </div>
           <div class="min-w-0">
