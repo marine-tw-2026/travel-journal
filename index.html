@@ -170,7 +170,7 @@
 <body class="pb-24">
 
   <!-- 頂部固定導覽列 -->
-  <header class="sticky top-0 z-40 bg-[#F4EFE8]/95 backdrop-blur-sm border-b-2 border-dashed border-[#DFD5C7] px-3.5 pt-2.5 pb-2.5 relative overflow-x-clip">
+  <header class="sticky top-0 z-40 bg-[#F4EFE8]/95 backdrop-blur-sm border-b-2 border-dashed border-[#DFD5C7] px-3.5 pt-2.5 pb-2.5 overflow-x-clip">
     <svg class="w-16 h-16 text-[#B59272]/15 absolute -right-2 -top-2 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="50" cy="50" r="42" stroke-dasharray="4 3"/>
       <circle cx="50" cy="50" r="34"/>
@@ -787,9 +787,10 @@
               <button id="editPackNoteClearBtn" type="button" style="display: none;" onclick="clearInputField('editPackNote', 'editPackNoteClearBtn')" title="清除備註" class="absolute right-2 w-5 h-5 rounded-full bg-[#E3DBD0]/80 hover:bg-[#D5C9B8] text-[#6E5C4F] text-xs flex items-center justify-center font-bold">✕</button>
             </div>
           </div>
-          <div class="flex gap-2 pt-1">
-            <button type="button" onclick="saveEditPackingModal()" class="flex-1 bg-[#8C6447] text-white font-bold py-2.5 rounded-xl shadow hover:bg-[#78543A] transition">💾 儲存修改內容</button>
-            <button type="button" onclick="closeEditModal()" class="px-4 bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold py-2.5 rounded-xl shrink-0">取消</button>
+         <div class="flex gap-1.5 pt-1">
+            <button type="button" onclick="saveEditPackingModal()" class="flex-1 bg-[#8C6447] border border-[#8C6447] text-white font-bold py-1.5 px-2.5 text-xs rounded-lg shadow hover:bg-[#78543A] transition whitespace-nowrap">💾 儲存修改</button>
+            <button type="button" onclick="deletePackingItemFromModal()" class="flex-1 bg-[#FBF0EE] border border-[#E8C9C4] text-[#A65248] font-bold py-1.5 px-2.5 text-xs rounded-lg hover:bg-[#F6E4E1] transition whitespace-nowrap">🗑️ 刪除項目</button>
+            <button type="button" onclick="closeEditModal()" class="px-2.5 py-1.5 text-xs bg-[#F2ECE2] border border-[#E3DBD0] text-[#7D6B5D] font-bold rounded-lg shrink-0 hover:bg-[#E8E0D4] whitespace-nowrap">取消</button>
           </div>
         </div>
 
@@ -2364,7 +2365,10 @@ function startEditPackingCategory(categoryName) {
       renderPackingList();
       await savePackingState(true);
     }
-
+async function deletePackingItemFromModal() {
+      if (!editingPackId) return;
+      await deletePackingItem(editingPackId);
+    }
     async function deletePackingItem(itemId) {
       const target = packingItems.find(p => String(p.id) === String(itemId));
       if (!target) return;
@@ -2452,7 +2456,6 @@ function startEditPackingCategory(categoryName) {
                   </label>
                   <div class="flex items-center gap-1 shrink-0">
                     <button type="button" onclick="startEditPackingItem('${item.id}')" class="text-[11px] bg-[#F2ECE2] text-[#5A4A3F] px-2 py-1 rounded-lg hover:bg-[#E8E0D4]">✏️ 編輯</button>
-                    <button type="button" onclick="deletePackingItem('${item.id}')" class="text-[11px] bg-[#FFFDF9] border border-[#E3DBD0] text-[#A89A8B] px-2 py-1 rounded-lg hover:text-[#A65248]">✕</button>
                   </div>
                 </div>
               `;
